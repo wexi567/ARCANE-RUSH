@@ -11,7 +11,7 @@ public static class PrototypeArenaBuilder
     [MenuItem("ARCANE RUSH/Create Prototype Arena")]
     public static void CreateArena()
     {
-        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWants()) return;
+        if (!EditorSceneManager.SaveOpenScenes()) return;
         BuildArena();
     }
 
