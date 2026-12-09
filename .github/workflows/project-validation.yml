@@ -33,8 +33,8 @@ jobs:
         run: |
           echo "Disk space before cleanup:"
           df -h /
-          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/share/dotnet /usr/local/share/boost /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
-          docker system prune -af || true
+          timeout 150s sudo rm -rf /usr/local/lib/android /opt/ghc /usr/share/dotnet /usr/local/share/boost /usr/local/.ghcup /opt/hostedtoolcache/CodeQL || true
+          timeout 45s docker system prune -af || true
           echo "Disk space after cleanup:"
           df -h /
 
