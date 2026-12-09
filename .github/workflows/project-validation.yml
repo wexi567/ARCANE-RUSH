@@ -1,4 +1,4 @@
-name: Project validation
+name: ARCANE RUSH Windows build
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  validate-project:
+  validate:
     name: Validate project structure
     runs-on: ubuntu-latest
     steps:
@@ -20,3 +20,35 @@ jobs:
           python-version: '3.12'
       - name: Validate Unity project files
         run: python tools/validate_project.py
+
+  build-windows:
+    name: Build Windows prototype
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build ARCANE RUSH for Windows
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          targetPlatform: StandaloneWindows64
+          unityVersion: 6000.3.0f1
+          buildMethod: ArcaneRushBuild.BuildWindows
+          buildsPath: BuildOutput
+          buildName: ARCANE RUSH
+
+      - name: Package Windows build
+        run: |
+          cd BuildOutput/StandaloneWindows64
+          zip -r "../../ARCANE-RUSH-Windows.zip" .
+
+      - name: Upload Windows build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARCANE-RUSH-Windows
+          path: ARCANE-RUSH-Windows.zip
+          if-no-files-found: error
+          retention-days: 14
