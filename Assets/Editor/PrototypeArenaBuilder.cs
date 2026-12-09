@@ -27,7 +27,7 @@ public static class PrototypeArenaBuilder
         CharacterController controller = player.AddComponent<CharacterController>();
         controller.height = 2f;
         controller.radius = 0.42f;
-        controller.center = new Vector3(0f, 1f, 0f);
+        controller.center = Vector3.zero;
         player.AddComponent<ThirdPersonMotor>();
         player.AddComponent<SpellCaster>();
         player.AddComponent<SpellWheel>();
