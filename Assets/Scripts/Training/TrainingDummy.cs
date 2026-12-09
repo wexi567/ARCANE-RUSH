@@ -2,18 +2,28 @@ using UnityEngine;
 
 namespace ArcaneRush
 {
+    [RequireComponent(typeof(Rigidbody))]
     public sealed class TrainingDummy : MonoBehaviour
     {
         [SerializeField] private float maxHealth = 100f;
         [SerializeField] private bool infiniteHealth;
         private float health;
         private Renderer bodyRenderer;
+        private Rigidbody body;
         private Color baseColor;
+        private Vector3 spawnPosition;
+        private Quaternion spawnRotation;
         private float flashTimer;
 
         private void Awake()
         {
             health = maxHealth;
+            spawnPosition = transform.position;
+            spawnRotation = transform.rotation;
+            body = GetComponent<Rigidbody>();
+            body.mass = 2f;
+            body.constraints = RigidbodyConstraints.FreezeRotation;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
             bodyRenderer = GetComponentInChildren<Renderer>();
             if (bodyRenderer != null) baseColor = bodyRenderer.material.color;
         }
@@ -32,13 +42,21 @@ namespace ArcaneRush
             if (!infiniteHealth) health = Mathf.Max(0f, health - amount);
             if (bodyRenderer != null) bodyRenderer.material.color = Color.red;
             flashTimer = 0.12f;
+            if (body != null) body.AddForce(impulse, ForceMode.Impulse);
             if (health <= 0f) ResetDummy();
         }
 
         public void ResetDummy()
         {
             health = maxHealth;
-            transform.rotation = Quaternion.identity;
+            if (body != null)
+            {
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+                body.position = spawnPosition;
+                body.rotation = spawnRotation;
+            }
+            else transform.SetPositionAndRotation(spawnPosition, spawnRotation);
             if (bodyRenderer != null) bodyRenderer.material.color = baseColor;
         }
 
