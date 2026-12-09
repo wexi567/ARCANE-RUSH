@@ -11,7 +11,17 @@ public static class PrototypeArenaBuilder
     [MenuItem("ARCANE RUSH/Create Prototype Arena")]
     public static void CreateArena()
     {
-        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWants()) return;
+        BuildArena();
+    }
+
+    public static void CreateArenaForBuild()
+    {
+        BuildArena();
+    }
+
+    private static void BuildArena()
+    {
         Directory.CreateDirectory("Assets/Scenes");
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -46,6 +56,7 @@ public static class PrototypeArenaBuilder
         dummy.name = "Training Dummy";
         dummy.transform.position = new Vector3(0f, 1f, 5f);
         dummy.GetComponent<Renderer>().sharedMaterial = MakeMaterial(new Color(0.65f, 0.35f, 0.25f));
+        dummy.AddComponent<Rigidbody>();
         dummy.AddComponent<TrainingDummy>();
 
         GameObject lightObject = new GameObject("Directional Light");
@@ -57,7 +68,7 @@ public static class PrototypeArenaBuilder
 
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/PrototypeArena.unity");
         Selection.activeGameObject = player;
-        Debug.Log("ARCANE RUSH prototype arena created. Open Assets/Scenes/PrototypeArena.unity and press Play.");
+        Debug.Log("ARCANE RUSH prototype arena created.");
     }
 
     private static Material MakeMaterial(Color color)
