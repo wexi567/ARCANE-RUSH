@@ -7,6 +7,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   validate:
     name: Validate project structure
@@ -57,10 +60,14 @@ jobs:
           cd Build/Windows
           zip -r "../../ARCANE-RUSH-Windows.zip" .
 
-      - name: Upload Windows build artifact
-        uses: actions/upload-artifact@v4
+      - name: Publish Windows build release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
         with:
-          name: ARCANE-RUSH-Windows
-          path: ARCANE-RUSH-Windows.zip
-          if-no-files-found: error
-          retention-days: 14
+          tag_name: prototype-${{ github.run_number }}
+          name: ARCANE RUSH Prototype ${{ github.run_number }}
+          prerelease: true
+          draft: false
+          files: ARCANE-RUSH-Windows.zip
+          fail_on_unmatched_files: true
+          make_latest: false
