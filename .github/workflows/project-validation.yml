@@ -53,7 +53,8 @@ jobs:
 
       - name: Package Windows build
         run: |
-          cd BuildOutput/StandaloneWindows64
+          test -f "Build/Windows/ARCANE RUSH.exe"
+          cd Build/Windows
           zip -r "../../ARCANE-RUSH-Windows.zip" .
 
       - name: Upload Windows build artifact
