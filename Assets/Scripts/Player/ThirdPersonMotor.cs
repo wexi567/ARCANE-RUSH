@@ -1,0 +1,93 @@
+using UnityEngine;
+
+namespace ArcaneRush
+{
+    [RequireComponent(typeof(CharacterController))]
+    public sealed class ThirdPersonMotor : MonoBehaviour
+    {
+        [Header("Movement")]
+        [SerializeField] private float walkSpeed = 6f;
+        [SerializeField] private float sprintSpeed = 9f;
+        [SerializeField] private float acceleration = 18f;
+        [SerializeField] private float airControl = 0.55f;
+        [SerializeField] private float jumpHeight = 2.2f;
+        [SerializeField] private float gravity = -24f;
+        [SerializeField] private float rollSpeed = 12f;
+        [SerializeField] private float rollDuration = 0.32f;
+        [SerializeField] private float rollCooldown = 0.8f;
+
+        private CharacterController controller;
+        private Transform cameraTransform;
+        private Vector3 planarVelocity;
+        private float verticalVelocity;
+        private int jumpsRemaining = 2;
+        private float rollTimer;
+        private float rollCooldownTimer;
+        private Vector3 rollDirection;
+
+        private void Awake()
+        {
+            controller = GetComponent<CharacterController>();
+            Camera mainCamera = Camera.main;
+            if (mainCamera != null) cameraTransform = mainCamera.transform;
+        }
+
+        private void Update()
+        {
+            if (cameraTransform == null && Camera.main != null) cameraTransform = Camera.main.transform;
+            if (rollCooldownTimer > 0f) rollCooldownTimer -= Time.deltaTime;
+
+            bool grounded = controller.isGrounded;
+            if (grounded)
+            {
+                if (verticalVelocity < 0f) verticalVelocity = -2f;
+                jumpsRemaining = 2;
+            }
+
+            Vector2 input = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+            input = Vector2.ClampMagnitude(input, 1f);
+            Vector3 forward = cameraTransform != null ? cameraTransform.forward : transform.forward;
+            Vector3 right = cameraTransform != null ? cameraTransform.right : transform.right;
+            forward.y = 0f;
+            right.y = 0f;
+            forward.Normalize();
+            right.Normalize();
+            Vector3 desiredDirection = (forward * input.y + right * input.x).normalized;
+
+            if (Input.GetKeyDown(KeyCode.LeftControl) && rollCooldownTimer <= 0f && rollTimer <= 0f)
+            {
+                rollDirection = desiredDirection.sqrMagnitude > 0.01f ? desiredDirection : transform.forward;
+                rollTimer = rollDuration;
+                rollCooldownTimer = rollCooldown;
+            }
+
+            if (rollTimer > 0f)
+            {
+                rollTimer -= Time.deltaTime;
+                planarVelocity = rollDirection * rollSpeed;
+            }
+            else
+            {
+                float speed = Input.GetKey(KeyCode.LeftShift) ? sprintSpeed : walkSpeed;
+                Vector3 targetVelocity = desiredDirection * speed;
+                float control = grounded ? 1f : airControl;
+                planarVelocity = Vector3.MoveTowards(planarVelocity, targetVelocity, acceleration * control * Time.deltaTime);
+                if (desiredDirection.sqrMagnitude > 0.01f)
+                {
+                    Quaternion targetRotation = Quaternion.LookRotation(desiredDirection, Vector3.up);
+                    transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, 14f * Time.deltaTime);
+                }
+            }
+
+            if (Input.GetKeyDown(KeyCode.Space) && jumpsRemaining > 0)
+            {
+                verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                jumpsRemaining--;
+            }
+
+            verticalVelocity += gravity * Time.deltaTime;
+            Vector3 motion = planarVelocity + Vector3.up * verticalVelocity;
+            controller.Move(motion * Time.deltaTime);
+        }
+    }
+}
