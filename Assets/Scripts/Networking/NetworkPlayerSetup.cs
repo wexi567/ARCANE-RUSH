@@ -16,6 +16,8 @@ namespace ArcaneRush
             PauseMenu pause = GetComponent<PauseMenu>();
             ArcaneRushUpdater updater = GetComponent<ArcaneRushUpdater>();
 
+            CharacterController characterController = GetComponent<CharacterController>();
+            if (characterController != null) characterController.enabled = local || IsServer;
             if (motor != null) motor.enabled = local;
             if (caster != null) caster.enabled = local;
             if (wheel != null) wheel.enabled = local;
