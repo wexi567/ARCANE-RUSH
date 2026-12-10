@@ -365,8 +365,12 @@ public static class PrototypeArenaBuilder
     {
         if (!File.Exists(path))
             throw new System.IO.FileNotFoundException("Required ready-made model is missing.", path);
-        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
         GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (source == null)
+        {
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+            source = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        }
         if (source == null)
         {
             Debug.LogError("ARCANE RUSH: required ready-made asset failed to import: " + path);
