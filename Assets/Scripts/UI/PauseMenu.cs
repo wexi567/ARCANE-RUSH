@@ -154,6 +154,7 @@ namespace ArcaneRush
 
         private void ShowMainPanel()
         {
+            GameSettings.Save();
             controlsPanel.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(false);
             mainPanel.SetActive(true);
