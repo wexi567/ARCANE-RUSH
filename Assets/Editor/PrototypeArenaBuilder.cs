@@ -363,6 +363,7 @@ public static class PrototypeArenaBuilder
         camera.nearClipPlane = .08f;
         camera.farClipPlane = 180f;
         cameraObject.AddComponent<AudioListener>();
+        cameraObject.AddComponent<AimReticleUI>();
         OrbitCamera orbit = cameraObject.AddComponent<OrbitCamera>();
         orbit.SetTarget(target);
         cameraObject.transform.position = new Vector3(0f,4f,-11f);
