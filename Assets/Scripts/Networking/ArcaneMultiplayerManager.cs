@@ -119,7 +119,7 @@ namespace ArcaneRush
 
                 var data = new Dictionary<string, DataObject>
                 {
-                    { RelayCodeKey, new DataObject(DataObject.VisibilityOptions.Member, relayCode) },
+                    { RelayCodeKey, new DataObject(DataObject.VisibilityOptions.Public, relayCode) },
                     { PasswordSaltKey, new DataObject(DataObject.VisibilityOptions.Public, salt) },
                     { PasswordHashKey, new DataObject(DataObject.VisibilityOptions.Public, hash) },
                     { BuildKey, new DataObject(DataObject.VisibilityOptions.Public, GetBuildVersion()) }
