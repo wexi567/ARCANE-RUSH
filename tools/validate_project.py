@@ -58,6 +58,12 @@ REQUIRED_FILES = [
     "Assets/Scripts/UI/MainMenuController.cs",
     "Assets/Scripts/Training/TrainingDummy.cs",
     "Assets/Scripts/Training/ArcaneRushUpdater.cs",
+    "Assets/Scripts/Networking/ArcaneMultiplayerManager.cs",
+    "Assets/Scripts/Networking/OwnerNetworkTransform.cs",
+    "Assets/Scripts/Networking/NetworkPlayerSetup.cs",
+    "Assets/Scripts/Networking/NetworkArenaStartup.cs",
+    "Assets/Scripts/Networking/NetworkHealth.cs",
+    "Assets/Scripts/Networking/NetworkCombatRelay.cs",
     "launcher/Program.cs",
     "launcher/ArcaneRush.Launcher.csproj",
     ".github/workflows/project-validation.yml",
@@ -86,6 +92,10 @@ if manifest_path.is_file():
             errors.append("Audio module must be enabled for persistent master volume settings")
         if dependencies.get("com.unity.ugui") != "2.0.0":
             errors.append("uGUI 2.0.0 must be installed for the main and pause menus")
+        if dependencies.get("com.unity.netcode.gameobjects") != "2.13.3":
+            errors.append("Netcode for GameObjects 2.13.3 must be installed for hosted player replication")
+        if dependencies.get("com.unity.services.multiplayer") != "2.3.3":
+            errors.append("Multiplayer Services 2.3.3 must be installed for Lobby and Relay")
     except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         errors.append(f"Invalid package manifest: {exc}")
 
@@ -118,7 +128,7 @@ if updater_path.is_file():
 arena_builder = ROOT / "Assets/Editor/PrototypeArenaBuilder.cs"
 if arena_builder.is_file():
     arena_source = arena_builder.read_text(encoding="utf-8")
-    for marker in ("BuildAssetBasedFloor", "BuildFortress", "BuildVillageSetDressing", "BuildParkourRoutes", "CreatePlayer", "CreateTrainingDummy", "ConfigurePlayer", "SpawnKenney"):
+    for marker in ("BuildAssetBasedFloor", "AddFloorSupportColliders", "BuildFortress", "BuildVillageSetDressing", "BuildParkourRoutes", "CreatePlayer", "CreateNetworkPlayerPrefab", "CreateTrainingDummy", "ConfigurePlayer", "SpawnKenney"):
         if marker not in arena_source:
             errors.append(f"Asset-based arena builder is missing: {marker}")
     if "GameObject.CreatePrimitive" in arena_source or "PrimitiveType." in arena_source:
@@ -150,7 +160,7 @@ if pause_path.is_file():
 menu_path = ROOT / "Assets/Scripts/UI/MainMenuController.cs"
 if menu_path.is_file():
     menu_source = menu_path.read_text(encoding="utf-8")
-    for marker in ("SceneManager.LoadScene", "PLAY", "CONTROLS", "SETTINGS", "SettingsPanelUI.Create", "QUIT"):
+    for marker in ("SceneManager.LoadScene", "PLAY", "MULTIPLAYER", "CREATE ROOM", "JOIN ROOM", "CONTROLS", "SETTINGS", "SettingsPanelUI.Create", "QUIT"):
         if marker not in menu_source:
             errors.append(f"Main menu is missing: {marker}")
 
