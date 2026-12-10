@@ -380,6 +380,8 @@ namespace ArcaneRush
         private SpellCaster owner;
         private float damage;
         private float lifetime;
+        private float fieldRadius;
+        private float tickTimer;
         public SpellElement Element { get; private set; }
         private bool reacted;
 
@@ -387,6 +389,7 @@ namespace ArcaneRush
         {
             owner = source;
             Element = element;
+            fieldRadius = radius;
             damage = amount;
             lifetime = seconds;
         }
@@ -394,7 +397,15 @@ namespace ArcaneRush
         private void Update()
         {
             lifetime -= Time.deltaTime;
+            tickTimer -= Time.deltaTime;
             if (lifetime <= 0f) Destroy(gameObject);
+            if (tickTimer <= 0f)
+            {
+                tickTimer = .55f;
+                foreach (Collider hit in Physics.OverlapSphere(transform.position, fieldRadius))
+                    if (!hit.transform.IsChildOf(owner != null ? owner.transform : transform) && hit.TryGetComponent(out TrainingDummy dummy))
+                        dummy.ApplyDamage(damage * .22f, (hit.transform.position - transform.position).normalized * 1.5f);
+            }
             if (owner != null && Element == SpellElement.Wind)
             {
                 Collider[] hits = Physics.OverlapSphere(transform.position, 4f);
