@@ -34,6 +34,7 @@ REQUIRED_FILES = [
     "Assets/Art/ThirdParty/Quaternius/MedievalVillage/path-straight.glb",
     "Assets/Art/ThirdParty/Quaternius/FantasyProps/dummy.glb",
     "Assets/Art/ThirdParty/Quaternius/LICENSE.txt",
+    "Assets/Art/ThirdParty/ASSET_POLICY.md",
     "Assets/Art/ThirdParty/KenneyParticlePack/fire_01.png",
     "Assets/Art/ThirdParty/KenneyParticlePack/magic_01.png",
     "Assets/Art/ThirdParty/KenneyParticlePack/magic_02.png",
@@ -174,6 +175,9 @@ if build_path.is_file():
 
 for path in (ROOT / "Assets").rglob("*.cs") if (ROOT / "Assets").exists() else []:
     source = path.read_text(encoding="utf-8")
+    for forbidden in ("GameObject.CreatePrimitive", "PrimitiveType.", "new Mesh(", "mesh.vertices", "mesh.triangles"):
+        if forbidden in source:
+            errors.append(f"Procedural visible geometry is forbidden by the ready-asset art policy: {path.relative_to(ROOT)} ({forbidden})")
     if not source.strip():
         errors.append(f"Empty C# source file: {path.relative_to(ROOT)}")
         continue
