@@ -28,8 +28,8 @@ namespace ArcaneRush
         {
             if (Cursor.lockState == CursorLockMode.Locked)
             {
-                yaw += Input.GetAxis("Mouse X") * sensitivity;
-                pitch -= Input.GetAxis("Mouse Y") * sensitivity;
+                yaw += Input.GetAxis("Mouse X") * sensitivity * (GameSettings.MouseSensitivity / 3f);
+                pitch -= Input.GetAxis("Mouse Y") * sensitivity * (GameSettings.MouseSensitivity / 3f);
                 pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
             }
         }
