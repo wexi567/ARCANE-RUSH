@@ -10,7 +10,7 @@ A low-poly third-person magic arena + parkour game prototype built with Unity 6 
 - Initial spell implementations: Fireball, Stone Wall, Tornado, Lightning, Ice Shard, Ice Floor, Wind Blast, and Blink.
 - Training dummy with health and hit feedback.
 - In-game Windows updater connected to GitHub Releases. It checks for a newer prototype, downloads the release ZIP, closes the game, replaces the installed files, and starts the updated build.
-- Editor menu to generate a basic test arena and player rig.
+- Procedurally generated low-poly fantasy arena: fortified perimeter, corner towers, arches, rune floor, central obelisk, glowing crystals, torches and raised parkour routes.\n- Detailed low-poly mage character model with robe, armor, hood, glowing eyes, chest rune and staff.\n- Reinforced wooden training targets with visible hit core and armor details.\n- Improved spell presentation: emissive projectile materials, light sources, projectile trails, animated vortex rings and lightning strikes.
 
 ## Requirements
 
@@ -55,4 +55,4 @@ The intended online model is player-hosted sessions for up to 8 players (host-cl
 
 ## Development status
 
-This is an early playable prototype, not a finished game. Steam integration, authoritative multiplayer combat, polished art/audio, game modes, and progression remain future work. The GitHub Actions workflow validates the project and builds/publishes the Windows prototype; Unity play-mode and in-game updater testing still need to be performed on a Windows PC.
+This is an early playable prototype, not a finished game. Steam integration, authoritative multiplayer combat, final character animation, environment art polish, audio, game modes, and progression remain future work. The GitHub Actions workflow validates the project and builds/publishes the Windows prototype; Unity play-mode and in-game updater testing still need to be performed on a Windows PC.
