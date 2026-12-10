@@ -20,6 +20,12 @@ public static class MainMenuBuilder
     public static void CreateMenuForBuild()
     {
         Directory.CreateDirectory("Assets/Scenes");
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        string plazaModel = "Assets/Art/ThirdParty/Quaternius/MedievalVillage/path-square.glb";
+        AssetDatabase.ImportAsset(plazaModel, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+        GameObject plazaPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(plazaModel);
+        if (plazaPrefab == null || plazaPrefab.GetComponentsInChildren<Renderer>(true).Length == 0)
+            throw new System.InvalidOperationException("Menu plaza model failed to import. Refusing to build an empty menu environment.");
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
         Spawn("Assets/Art/ThirdParty/Quaternius/MedievalVillage/path-square.glb", "Menu plaza", new Vector3(0f,0f,0f), Vector3.one * 18f, 0f);
@@ -84,12 +90,10 @@ public static class MainMenuBuilder
 
     private static GameObject Spawn(string path, string name, Vector3 position, Vector3 scale, float yaw)
     {
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
         GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-        if (source == null)
-        {
-            Debug.LogError("ARCANE RUSH: missing imported art asset: " + path);
-            return null;
-        }
+        if (source == null || source.GetComponentsInChildren<Renderer>(true).Length == 0)
+            throw new System.InvalidOperationException("ARCANE RUSH: missing visible imported art asset: " + path);
         GameObject instance = Object.Instantiate(source);
         instance.name = name;
         instance.transform.position = position;
