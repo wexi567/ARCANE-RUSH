@@ -13,6 +13,7 @@ namespace ArcaneRush
         private SpellCaster caster;
         private int selectedIndex;
         private bool isOpen;
+        private bool editingSecondary;
         private Texture2D panelTexture;
         private Texture2D buttonTexture;
         private Texture2D crosshairTexture;
@@ -38,29 +39,46 @@ namespace ArcaneRush
         private void Update()
         {
             if (Time.timeScale <= 0f) return;
-            if (Input.GetKeyDown(KeyCode.Q)) isOpen = true;
+            if (Input.GetKeyDown(KeyCode.Q))
+            {
+                isOpen = true;
+                editingSecondary = Input.GetKey(KeyCode.LeftAlt);
+                selectedIndex = (int)(editingSecondary ? caster.SecondaryElement : caster.SelectedElement);
+            }
 
             if (isOpen)
             {
+                bool wantsSecondary = Input.GetKey(KeyCode.LeftAlt);
+                if (wantsSecondary != editingSecondary)
+                {
+                    editingSecondary = wantsSecondary;
+                    selectedIndex = (int)(editingSecondary ? caster.SecondaryElement : caster.SelectedElement);
+                }
                 float scroll = Input.mouseScrollDelta.y;
-                if (scroll > 0f) Select(selectedIndex - 1);
-                if (scroll < 0f) Select(selectedIndex + 1);
+                if (scroll > 0f) Select(selectedIndex - 1, editingSecondary);
+                if (scroll < 0f) Select(selectedIndex + 1, editingSecondary);
                 if (Input.GetKeyUp(KeyCode.Q)) isOpen = false;
                 return;
             }
 
-            if (Input.GetKeyDown(KeyCode.Alpha1)) Select(0);
-            if (Input.GetKeyDown(KeyCode.Alpha2)) Select(1);
-            if (Input.GetKeyDown(KeyCode.Alpha3)) Select(2);
-            if (Input.GetKeyDown(KeyCode.Alpha4)) Select(3);
-            if (Input.GetKeyDown(KeyCode.Alpha5)) Select(4);
+            if (Input.GetKeyDown(KeyCode.Alpha1)) Select(0, false);
+            if (Input.GetKeyDown(KeyCode.Alpha2)) Select(1, false);
+            if (Input.GetKeyDown(KeyCode.Alpha3)) Select(2, false);
+            if (Input.GetKeyDown(KeyCode.Alpha4)) Select(3, false);
+            if (Input.GetKeyDown(KeyCode.Alpha5)) Select(4, false);
+            if (Input.GetKeyDown(KeyCode.F1)) Select(0, true);
+            if (Input.GetKeyDown(KeyCode.F2)) Select(1, true);
+            if (Input.GetKeyDown(KeyCode.F3)) Select(2, true);
+            if (Input.GetKeyDown(KeyCode.F4)) Select(3, true);
+            if (Input.GetKeyDown(KeyCode.F5)) Select(4, true);
             if (Input.GetKeyDown(KeyCode.B)) caster.Blink();
         }
 
-        private void Select(int index)
+        private void Select(int index, bool secondary)
         {
             selectedIndex = (index + Elements.Length) % Elements.Length;
-            caster.SetSelectedElement(Elements[selectedIndex]);
+            if (secondary) caster.SetSecondaryElement(Elements[selectedIndex]);
+            else caster.SetSelectedElement(Elements[selectedIndex]);
         }
 
         private void EnsureStyles()
@@ -88,6 +106,8 @@ namespace ArcaneRush
             };
         }
 
+        private static string CooldownLabel(float remaining) => remaining <= 0f ? "READY" : remaining.ToString("0.0") + "s";
+
         private void OnGUI()
         {
             EnsureStyles();
@@ -98,7 +118,7 @@ namespace ArcaneRush
                 Rect panel = new Rect(cx - 220f, cy - 190f, 440f, 380f);
                 if (panelTexture != null) GUI.DrawTexture(panel, panelTexture, ScaleMode.StretchToFill);
                 else GUI.Box(panel, string.Empty);
-                GUI.Label(new Rect(cx - 190f, cy - 165f, 380f, 38f), "CHOOSE YOUR GAUNTLET", titleStyle);
+                GUI.Label(new Rect(cx - 190f, cy - 165f, 380f, 38f), editingSecondary ? "CHOOSE SECONDARY GAUNTLET" : "CHOOSE PRIMARY GAUNTLET", titleStyle);
 
                 for (int i = 0; i < Elements.Length; i++)
                 {
@@ -117,16 +137,18 @@ namespace ArcaneRush
                 }
 
                 GUI.Label(new Rect(cx - 195f, cy + 112f, 390f, 24f), "LMB  PRIMARY SPELL     RMB  SECONDARY SPELL", hintStyle);
-                GUI.Label(new Rect(cx - 195f, cy + 139f, 390f, 24f), "1-5 or mouse wheel to change gauntlet  •  Release Q to close", hintStyle);
+                GUI.Label(new Rect(cx - 195f, cy + 139f, 390f, 24f), "Hold ALT + Q for secondary  •  Release Q to close", hintStyle);
                 return;
             }
 
             if (crosshairTexture != null)
                 GUI.DrawTexture(new Rect(Screen.width * .5f - 10f, Screen.height * .5f - 10f, 20f, 20f), crosshairTexture, ScaleMode.ScaleToFit, true);
-            GUI.Label(new Rect(24f, Screen.height - 72f, 380f, 24f),
-                "GAUNTLET  " + caster.SelectedElement.ToString().ToUpperInvariant(), itemStyle);
-            GUI.Label(new Rect(24f, Screen.height - 45f, 480f, 22f),
-                "LMB  PRIMARY     RMB  SECONDARY     Q  GAUNTLET     B  BLINK", hintStyle);
+            GUI.Label(new Rect(24f, Screen.height - 88f, 520f, 24f),
+                "LMB  " + caster.SelectedElement.ToString().ToUpperInvariant() + "     " + CooldownLabel(caster.PrimaryCooldownRemaining), itemStyle);
+            GUI.Label(new Rect(24f, Screen.height - 60f, 520f, 24f),
+                "RMB  " + caster.SecondaryElement.ToString().ToUpperInvariant() + "     " + CooldownLabel(caster.SecondaryCooldownRemaining), itemStyle);
+            GUI.Label(new Rect(24f, Screen.height - 32f, 540f, 22f),
+                "Q  PRIMARY GAUNTLET  •  ALT+Q  SECONDARY  •  B  BLINK", hintStyle);
         }
     }
 }
