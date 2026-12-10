@@ -77,21 +77,32 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Confirm this is still the latest main commit
+        id: current-main
+        shell: pwsh
+        run: |
+          $head = (Invoke-RestMethod -Uri "https://api.github.com/repos/\${{ github.repository }}/commits/main").sha
+          $isLatest = $head -eq "\${{ github.sha }}"
+          "is_latest=$($isLatest.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
       - name: Download Unity game package
+        if: steps.current-main.outputs.is_latest == 'true'
         uses: actions/download-artifact@v4
         with:
           name: arcane-rush-game
           path: release-input
       - name: Set up .NET
+        if: steps.current-main.outputs.is_latest == 'true'
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
       - name: Build self-contained Windows launcher
+        if: steps.current-main.outputs.is_latest == 'true'
         shell: pwsh
         run: |
           dotnet publish launcher/ArcaneRush.Launcher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o LauncherPublish
           if (!(Test-Path "LauncherPublish/ARCANE RUSH Launcher.exe")) { throw "Launcher EXE was not produced." }
       - name: Package launcher and manifests
+        if: steps.current-main.outputs.is_latest == 'true'
         shell: pwsh
         run: |
           $version = "${{ github.run_number }}"
@@ -105,7 +116,16 @@ jobs:
           $launcherUrl = "https://github.com/${{ github.repository }}/releases/download/$tag/$launcherZip"
           @{version=$version;download_url=$gameUrl} | ConvertTo-Json -Compress | Set-Content -Path version.json -Encoding utf8
           @{version=$version;download_url=$launcherUrl} | ConvertTo-Json -Compress | Set-Content -Path launcher_version.json -Encoding utf8
+      - name: Recheck main before publishing
+        id: release-latest
+        if: steps.current-main.outputs.is_latest == 'true'
+        shell: pwsh
+        run: |
+          $head = (Invoke-RestMethod -Uri "https://api.github.com/repos/\${{ github.repository }}/commits/main").sha
+          $isLatest = $head -eq "\${{ github.sha }}"
+          "is_latest=$($isLatest.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
       - name: Publish stable update release
+        if: steps.release-latest.outputs.is_latest == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
