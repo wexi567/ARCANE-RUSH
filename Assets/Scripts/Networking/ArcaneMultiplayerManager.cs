@@ -65,8 +65,8 @@ namespace ArcaneRush
 
             GameObject root = new GameObject("ARCANE RUSH | Network Manager");
             DontDestroyOnLoad(root);
-            networkManager = root.AddComponent<NetworkManager>();
             transport = root.AddComponent<UnityTransport>();
+            networkManager = root.AddComponent<NetworkManager>();
             networkManager.NetworkConfig.NetworkTransport = transport;
             networkManager.NetworkConfig.EnableSceneManagement = true;
             GameObject playerPrefab = Resources.Load<GameObject>("NetworkWizard");
@@ -129,12 +129,12 @@ namespace ArcaneRush
                     roomName,
                     maxPlayers,
                     new CreateLobbyOptions { IsPrivate = false, Data = data });
+                isHost = true;
 
                 transport.SetRelayServerData(AllocationUtils.ToRelayServerData(allocation, ConnectionType));
                 if (!networkManager.StartHost())
                     throw new Exception("Nie udało się uruchomić hosta sieciowego.");
 
-                isHost = true;
                 InvokeRepeating(nameof(Heartbeat), 15f, 15f);
                 SetStatus("Pokój utworzony. Serwer działa na twoim komputerze. Oczekiwanie na graczy...");
                 networkManager.SceneManager.LoadScene("PrototypeArena", LoadSceneMode.Single);
@@ -142,6 +142,7 @@ namespace ArcaneRush
             catch (Exception exception)
             {
                 Debug.LogException(exception);
+                if (networkManager != null && networkManager.IsListening) networkManager.Shutdown();
                 SetStatus("Nie udało się utworzyć pokoju: " + GetFriendlyError(exception));
                 await CleanupLobby();
             }
@@ -211,6 +212,7 @@ namespace ArcaneRush
             catch (Exception exception)
             {
                 Debug.LogException(exception);
+                if (networkManager != null && networkManager.IsListening) networkManager.Shutdown();
                 SetStatus("Nie udało się dołączyć: " + GetFriendlyError(exception));
                 await CleanupLobby();
             }
