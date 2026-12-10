@@ -22,6 +22,9 @@ namespace ArcaneRush
         private float primaryTimer;
         private float secondaryTimer;
         public SpellElement SelectedElement { get; private set; } = SpellElement.Fire;
+        public SpellElement SecondaryElement { get; private set; } = SpellElement.Frost;
+        public float PrimaryCooldownRemaining => Mathf.Max(0f, primaryTimer);
+        public float SecondaryCooldownRemaining => Mathf.Max(0f, secondaryTimer);
 
         private static readonly Color[] ElementColors =
         {
@@ -40,6 +43,7 @@ namespace ArcaneRush
         }
 
         public void SetSelectedElement(SpellElement element) => SelectedElement = element;
+        public void SetSecondaryElement(SpellElement element) => SecondaryElement = element;
 
         public void ConfigureAim(Camera camera, Transform point)
         {
@@ -72,11 +76,12 @@ namespace ArcaneRush
 
             Vector3 origin = GetCastOrigin();
             Vector3 direction = GetAimDirection();
-            GameObject model = GetProjectileModel(SelectedElement);
-            Texture2D texture = GetTexture(SelectedElement);
-            float damage = SelectedElement == SpellElement.Stone ? 34f : 24f;
-            float speed = SelectedElement == SpellElement.Stone ? 18f : projectileSpeed;
-            SpawnProjectile(model, texture, origin, direction, damage, speed, ElementColors[(int)SelectedElement], .48f);
+            SpellElement element = SelectedElement;
+            GameObject model = GetProjectileModel(element);
+            Texture2D texture = GetTexture(element);
+            float damage = element == SpellElement.Stone ? 34f : 24f;
+            float speed = element == SpellElement.Stone ? 18f : projectileSpeed;
+            SpawnProjectile(model, texture, origin, direction, damage, speed, ElementColors[(int)element], .48f, element);
             return true;
         }
 
@@ -86,24 +91,25 @@ namespace ArcaneRush
             secondaryTimer = secondaryCooldown;
             PlayCastAnimation();
 
+            SpellElement element = SecondaryElement;
             Vector3 origin = GetCastOrigin();
             Vector3 direction = GetAimDirection();
             Vector3 point = origin + direction * 11f;
             if (Physics.Raycast(origin, direction, out RaycastHit hit, 42f)) point = hit.point;
 
-            switch (SelectedElement)
+            switch (element)
             {
                 case SpellElement.Fire:
-                    SpawnField(point, SpellElement.Fire, 4.2f, 16f, 3.2f, GetTexture(SpellElement.Fire));
+                    SpawnField(point, element, 4.2f, 16f, 3.2f, GetTexture(element));
                     break;
                 case SpellElement.Frost:
-                    SpawnField(point, SpellElement.Frost, 4.6f, 10f, 4f, GetTexture(SpellElement.Frost));
+                    SpawnField(point, element, 4.6f, 10f, 4f, GetTexture(element));
                     break;
                 case SpellElement.Lightning:
-                    SpawnField(point, SpellElement.Lightning, 3.6f, 22f, 1.5f, GetTexture(SpellElement.Lightning));
+                    SpawnField(point, element, 3.6f, 22f, 1.5f, GetTexture(element));
                     break;
                 case SpellElement.Wind:
-                    SpawnField(point, SpellElement.Wind, 5.2f, 8f, 3.4f, GetTexture(SpellElement.Wind));
+                    SpawnField(point, element, 5.2f, 8f, 3.4f, GetTexture(element));
                     break;
                 case SpellElement.Stone:
                     SpawnStoneWall(point, direction);
@@ -148,9 +154,9 @@ namespace ArcaneRush
             return particleTextures != null && index < particleTextures.Length ? particleTextures[index] : null;
         }
 
-        private void SpawnProjectile(GameObject model, Texture2D texture, Vector3 origin, Vector3 direction, float damage, float speed, Color tint, float scale)
+        private void SpawnProjectile(GameObject model, Texture2D texture, Vector3 origin, Vector3 direction, float damage, float speed, Color tint, float scale, SpellElement element)
         {
-            GameObject root = new GameObject("Spell projectile | " + SelectedElement);
+            GameObject root = new GameObject("Spell projectile | " + element);
             root.transform.SetPositionAndRotation(origin + direction * 1.1f, Quaternion.LookRotation(direction));
             SphereCollider hitbox = root.AddComponent<SphereCollider>();
             hitbox.isTrigger = true;
@@ -170,8 +176,10 @@ namespace ArcaneRush
             }
 
             MagicProjectile projectile = root.AddComponent<MagicProjectile>();
-            projectile.Initialize(this, damage, SelectedElement, 5f);
+            projectile.Initialize(this, damage, element, 5f);
             if (texture != null) CreateParticleEmitter(root.transform, texture, tint, true, 42f, .28f, .42f);
+            if (particleTextures != null && particleTextures.Length > 7 && particleTextures[7] != null)
+                CreateParticleEmitter(root.transform, particleTextures[7], Color.white, true, 16f, .18f, .18f);
         }
 
         private void SpawnStoneWall(Vector3 point, Vector3 direction)
@@ -244,6 +252,48 @@ namespace ArcaneRush
                 tint = new Color(.78f, .91f, 1f);
                 texture = particleTextures != null && particleTextures.Length > 5 ? particleTextures[5] : GetTexture(SpellElement.Frost);
                 damage = 32f;
+            }
+            else if ((a == SpellElement.Fire && b == SpellElement.Stone) || (b == SpellElement.Fire && a == SpellElement.Stone))
+            {
+                reaction = "Magma Burst";
+                tint = new Color(1f, .24f, .035f);
+                texture = GetTexture(SpellElement.Fire);
+                damage = 48f;
+            }
+            else if ((a == SpellElement.Fire && b == SpellElement.Lightning) || (b == SpellElement.Fire && a == SpellElement.Lightning))
+            {
+                reaction = "Plasma Surge";
+                tint = new Color(1f, .48f, .16f);
+                texture = particleTextures != null && particleTextures.Length > 7 ? particleTextures[7] : GetTexture(SpellElement.Lightning);
+                damage = 46f;
+            }
+            else if ((a == SpellElement.Frost && b == SpellElement.Wind) || (b == SpellElement.Frost && a == SpellElement.Wind))
+            {
+                reaction = "Blizzard";
+                tint = new Color(.55f, .86f, 1f);
+                texture = GetTexture(SpellElement.Frost);
+                damage = 40f;
+            }
+            else if ((a == SpellElement.Lightning && b == SpellElement.Wind) || (b == SpellElement.Lightning && a == SpellElement.Wind))
+            {
+                reaction = "Thunderstorm";
+                tint = new Color(.55f, .72f, 1f);
+                texture = GetTexture(SpellElement.Lightning);
+                damage = 45f;
+            }
+            else if ((a == SpellElement.Frost && b == SpellElement.Stone) || (b == SpellElement.Frost && a == SpellElement.Stone))
+            {
+                reaction = "Crystal Shatter";
+                tint = new Color(.62f, .9f, 1f);
+                texture = GetTexture(SpellElement.Frost);
+                damage = 43f;
+            }
+            else if ((a == SpellElement.Lightning && b == SpellElement.Stone) || (b == SpellElement.Lightning && a == SpellElement.Stone))
+            {
+                reaction = "Seismic Charge";
+                tint = new Color(.85f, .72f, .48f);
+                texture = GetTexture(SpellElement.Stone);
+                damage = 44f;
             }
 
             Debug.Log("ARCANE RUSH reaction: " + reaction);
