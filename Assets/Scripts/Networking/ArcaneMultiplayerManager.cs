@@ -73,6 +73,12 @@ namespace ArcaneRush
             {
                 networkManager = NetworkManager.Singleton;
                 transport = networkManager.GetComponent<UnityTransport>();
+                if (transport == null)
+                    transport = networkManager.gameObject.AddComponent<UnityTransport>();
+                if (networkManager.NetworkConfig.NetworkTransport == null)
+                    networkManager.NetworkConfig.NetworkTransport = transport;
+                if (networkManager.NetworkConfig.PlayerPrefab == null)
+                    networkManager.NetworkConfig.PlayerPrefab = Resources.Load<GameObject>("NetworkWizard");
                 return;
             }
 
@@ -101,7 +107,8 @@ namespace ArcaneRush
         private async Task InitializeServices()
         {
             if (servicesReady) return;
-            await UnityServices.InitializeAsync();
+            if (UnityServices.State != ServicesInitializationState.Initialized)
+                await UnityServices.InitializeAsync();
             if (!AuthenticationService.Instance.IsSignedIn)
                 await AuthenticationService.Instance.SignInAnonymouslyAsync();
             servicesReady = true;
@@ -324,7 +331,7 @@ namespace ArcaneRush
             if (message.IndexOf("project", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 message.IndexOf("configuration", StringComparison.OrdinalIgnoreCase) >= 0)
                 return "Projekt wymaga jednorazowego połączenia z Unity Gaming Services w Unity Editorze.";
-            return message;
+            return exception.GetType().Name + ": " + message;
         }
 
         private void SetStatus(string message)
