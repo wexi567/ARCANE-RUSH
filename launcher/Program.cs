@@ -199,7 +199,7 @@ internal sealed class LauncherForm : Form
         SetBusy(true, "Pobieranie aktualizacji gry...", "Pobieranie archiwum z GitHub Releases.");
         var temp = Path.Combine(Path.GetTempPath(), "ArcaneRushUpdate", Guid.NewGuid().ToString("N"));
         var zip = Path.Combine(temp, "game.zip");
-        var extracted = Path.Combine(temp, "game");
+        var extracted = Path.Combine(root, ".arcane-game-stage-" + Guid.NewGuid().ToString("N"));
         try
         {
             Directory.CreateDirectory(temp);
@@ -234,6 +234,7 @@ internal sealed class LauncherForm : Form
         catch (Exception ex)
         {
             TryDelete(temp);
+            TryDelete(extracted);
             status.Text = "Aktualizacja nie powiodła się.";
             detail.Text = ex.Message;
             action.Text = "SPRÓBUJ PONOWNIE";
