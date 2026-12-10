@@ -46,6 +46,7 @@ public static class PrototypeArenaBuilder
         BuildFortress();
         BuildVillageSetDressing();
         BuildParkourRoutes();
+        BuildElementalShrines();
         BuildArcaneLandmarks();
 
         GameObject player = CreatePlayer();
@@ -185,6 +186,49 @@ public static class PrototypeArenaBuilder
         SpawnKenney("bridge-straight", new Vector3(17f,1.35f,0f), new Vector3(2.2f,2.2f,3.8f), 0f);
         Spawn(Village + "path-straight.glb", "Parkour | imported stair approach", new Vector3(-13f,1f,-8f), Vector3.one * 5f, 0f, true);
         Spawn(Village + "path-straight.glb", "Parkour | imported stair approach", new Vector3(13f,1f,8f), Vector3.one * 5f, 180f, true);
+    }
+
+    private static void BuildElementalShrines()
+    {
+        // Four distinct combat lanes lead to imported elemental shrines around the central arena.
+        Vector3[] positions =
+        {
+            new Vector3(-16f,0f,0f),
+            new Vector3(16f,0f,0f),
+            new Vector3(0f,0f,16f),
+            new Vector3(0f,0f,-16f)
+        };
+        string[] elements =
+        {
+            Elements + "20-element-fire.glb",
+            Elements + "21-element-lightning.glb",
+            Elements + "22-element-air.glb",
+            Elements + "25-element-earth.glb"
+        };
+        string[] names = { "Fire", "Lightning", "Air", "Earth" };
+
+        for (int i = 0; i < positions.Length; i++)
+        {
+            Vector3 position = positions[i];
+            Spawn(Village + "path-square.glb", "Shrine platform | " + names[i],
+                position, Vector3.one * 4.6f, i * 90f, true);
+            SpawnKenney("tower-square-base", position + Vector3.up * .15f,
+                Vector3.one * 1.15f, i * 90f);
+            Spawn(elements[i], "Elemental shrine | " + names[i],
+                position + Vector3.up * 1.65f, Vector3.one * .78f, i * 90f);
+            SpawnKenney("flag-banner-long", position + new Vector3(0f,0f,2.1f),
+                Vector3.one * .85f, i * 90f);
+        }
+
+        // Ready-made path modules make each shrine reachable without blocking the central spell arena.
+        Spawn(Village + "path-straight.glb", "Shrine approach | west",
+            new Vector3(-10f,.05f,0f), Vector3.one * 2.8f, 90f, true);
+        Spawn(Village + "path-straight.glb", "Shrine approach | east",
+            new Vector3(10f,.05f,0f), Vector3.one * 2.8f, -90f, true);
+        Spawn(Village + "path-straight.glb", "Shrine approach | north",
+            new Vector3(0f,.05f,10f), Vector3.one * 2.8f, 0f, true);
+        Spawn(Village + "path-straight.glb", "Shrine approach | south",
+            new Vector3(0f,.05f,-10f), Vector3.one * 2.8f, 180f, true);
     }
 
     private static void BuildArcaneLandmarks()
