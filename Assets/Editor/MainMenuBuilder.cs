@@ -4,6 +4,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
 using System.IO;
 
 public static class MainMenuBuilder
@@ -63,6 +65,18 @@ public static class MainMenuBuilder
         Sprite panel = ReadyAssetImporter.LoadSprite("Assets/Art/ThirdParty/KenneyUI/button_rectangle_border.png");
         Sprite button = ReadyAssetImporter.LoadSprite("Assets/Art/ThirdParty/KenneyUI/button_rectangle_depth_flat.png");
         controller.Configure(panel, button, wizard != null ? wizard.transform : null);
+
+        GameObject networkRoot = new GameObject("ARCANE RUSH | Network Services");
+        UnityTransport transport = networkRoot.AddComponent<UnityTransport>();
+        NetworkManager networkManager = networkRoot.AddComponent<NetworkManager>();
+        networkManager.NetworkConfig.NetworkTransport = transport;
+        networkManager.NetworkConfig.EnableSceneManagement = true;
+        GameObject networkPlayerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/NetworkWizard.prefab");
+        if (networkPlayerPrefab == null)
+            Debug.LogError("ARCANE RUSH: generated network player prefab is missing.");
+        else
+            networkManager.NetworkConfig.PlayerPrefab = networkPlayerPrefab;
+        networkRoot.AddComponent<ArcaneMultiplayerManager>();
 
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/MainMenu.unity");
         Debug.Log("ARCANE RUSH: asset-based main menu scene generated.");
