@@ -148,21 +148,21 @@ internal sealed class LauncherForm : Form
                     : $"Pierwsza instalacja gry: {pendingGameVersion}";
                 detail.Text = "Launcher pobierze i zainstaluje aktualne pliki.";
                 action.Text = File.Exists(executable) ? "AKTUALIZUJ GRĘ" : "POBIERZ GRĘ";
-                action.Enabled = true;
+                SetBusy(false);
                 if (autoUpdateGame) await DownloadGame();
                 return;
             }
             status.Text = "Gra jest aktualna.";
             detail.Text = $"Zainstalowana wersja: {installed}";
             action.Text = "GRAJ";
-            action.Enabled = true;
+            SetBusy(false);
         }
         catch (Exception ex)
         {
             status.Text = "Nie udało się sprawdzić aktualizacji.";
             detail.Text = ex.Message;
             action.Text = "SPRÓBUJ PONOWNIE";
-            action.Enabled = true;
+            SetBusy(false);
             Log(ex);
         }
         finally
