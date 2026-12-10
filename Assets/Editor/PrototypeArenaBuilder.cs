@@ -12,6 +12,7 @@ public static class PrototypeArenaBuilder
     private const string Elements = "Assets/Art/ThirdParty/Quaternius/3DCardKitFantasy/";
     private const string WizardPath = "Assets/Art/ThirdParty/Quaternius/UltimateAnimatedCharacter/wizard.glb";
     private const string Kenney = "Assets/Art/ThirdParty/KenneyCastleKit/Models/";
+    private static Material kenneyMaterial;
 
     [MenuItem("ARCANE RUSH/Create Prototype Arena")]
     public static void CreateArena()
@@ -26,6 +27,7 @@ public static class PrototypeArenaBuilder
     {
         Directory.CreateDirectory("Assets/Scenes");
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        kenneyMaterial = CreateKenneyMaterial();
 
         BuildAssetBasedFloor();
         BuildFortress();
@@ -295,6 +297,17 @@ public static class PrototypeArenaBuilder
         return instance;
     }
 
+    private static Material CreateKenneyMaterial()
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        Material material = new Material(shader);
+        Texture2D atlas = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyCastleKit/Textures/colormap.png");
+        if (atlas != null) material.mainTexture = atlas;
+        material.color = Color.white;
+        return material;
+    }
+
     private static GameObject SpawnKenney(string assetName, Vector3 position, Vector3 scale, float yaw)
     {
         string path = Kenney + assetName + ".fbx";
@@ -309,6 +322,12 @@ public static class PrototypeArenaBuilder
         instance.transform.position = position;
         instance.transform.rotation = Quaternion.Euler(0f,yaw,0f);
         instance.transform.localScale = scale;
+        foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>(true))
+        {
+            Material[] materials = renderer.sharedMaterials;
+            for (int i = 0; i < materials.Length; i++) materials[i] = kenneyMaterial;
+            renderer.sharedMaterials = materials;
+        }
         return instance;
     }
 }
