@@ -24,6 +24,17 @@ namespace ArcaneRush
         private float rollTimer;
         private float rollCooldownTimer;
         private Vector3 rollDirection;
+        private Animation characterAnimation;
+        private float castAnimationTimer;
+
+        public void ConfigureAnimation(Animation animation) { characterAnimation = animation; }
+
+        public void PlayCastAnimation()
+        {
+            if (characterAnimation == null || !characterAnimation.GetClip("Shoot_OneHanded")) return;
+            castAnimationTimer = .42f;
+            characterAnimation.CrossFade("Shoot_OneHanded", .08f);
+        }
 
         private void Awake()
         {
@@ -36,6 +47,7 @@ namespace ArcaneRush
         {
             if (cameraTransform == null && Camera.main != null) cameraTransform = Camera.main.transform;
             if (rollCooldownTimer > 0f) rollCooldownTimer -= Time.deltaTime;
+            if (castAnimationTimer > 0f) castAnimationTimer -= Time.deltaTime;
 
             bool grounded = controller.isGrounded;
             if (grounded)
@@ -88,6 +100,15 @@ namespace ArcaneRush
             verticalVelocity += gravity * Time.deltaTime;
             Vector3 motion = planarVelocity + Vector3.up * verticalVelocity;
             controller.Move(motion * Time.deltaTime);
+            UpdateAnimation(grounded, input.magnitude, Input.GetKey(KeyCode.LeftShift), rollTimer > 0f);
+        }
+
+        private void UpdateAnimation(bool grounded, float inputAmount, bool sprinting, bool rolling)
+        {
+            if (characterAnimation == null || castAnimationTimer > 0f) return;
+            string clip = rolling ? "Roll" : !grounded ? "Jump" : inputAmount < .08f ? "Idle" : sprinting ? "Run" : "Walk";
+            if (characterAnimation.GetClip(clip) != null && !characterAnimation.IsPlaying(clip))
+                characterAnimation.CrossFade(clip, .12f);
         }
     }
 }
