@@ -82,6 +82,8 @@ if manifest_path.is_file():
             errors.append("Animation module must be enabled for the imported character clips")
         if dependencies.get("com.unity.modules.particlesystem") != "1.0.0":
             errors.append("Particle System module must be enabled for the imported VFX textures")
+        if dependencies.get("com.unity.modules.audio") != "1.0.0":
+            errors.append("Audio module must be enabled for persistent master volume settings")
         if dependencies.get("com.unity.ugui") != "2.0.0":
             errors.append("uGUI 2.0.0 must be installed for the main and pause menus")
     except (json.JSONDecodeError, UnicodeDecodeError) as exc:
