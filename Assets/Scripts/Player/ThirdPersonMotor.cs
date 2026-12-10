@@ -45,6 +45,18 @@ namespace ArcaneRush
 
         private void Update()
         {
+            if (transform.position.y < -12f)
+            {
+                controller.enabled = false;
+                transform.position = new Vector3(0f, 2f, -5f);
+                controller.enabled = true;
+                planarVelocity = Vector3.zero;
+                verticalVelocity = 0f;
+                rollTimer = 0f;
+                jumpsRemaining = 2;
+                Debug.LogWarning("ARCANE RUSH: player recovered after leaving the arena bounds.");
+            }
+
             if (cameraTransform == null && Camera.main != null) cameraTransform = Camera.main.transform;
             if (rollCooldownTimer > 0f) rollCooldownTimer -= Time.deltaTime;
             if (castAnimationTimer > 0f) castAnimationTimer -= Time.deltaTime;
