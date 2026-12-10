@@ -20,7 +20,7 @@ namespace ArcaneRush
             buttonSprite = button;
         }
 
-        private void Awake()
+        private void Start()
         {
             CreateUi();
             SetPaused(false);
