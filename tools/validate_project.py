@@ -13,6 +13,11 @@ REQUIRED_FILES = [
     "ProjectSettings/ProjectVersion.txt",
     "Packages/manifest.json",
     "Assets/Editor/PrototypeArenaBuilder.cs",
+    "Assets/Art/ThirdParty/KenneyCastleKit/Models/tower-square-base.fbx",
+    "Assets/Art/ThirdParty/KenneyCastleKit/Models/siege-catapult.fbx",
+    "Assets/Art/ThirdParty/KenneyCastleKit/Models/tree-large.fbx",
+    "Assets/Art/ThirdParty/KenneyCastleKit/Textures/colormap.png",
+    "Assets/Art/ThirdParty/KenneyCastleKit/LICENSES/kenney-castle-kit-license.txt",
     "Assets/Scripts/Player/ThirdPersonMotor.cs",
     "Assets/Scripts/Player/OrbitCamera.cs",
     "Assets/Scripts/Magic/SpellCaster.cs",
@@ -68,7 +73,7 @@ if updater_path.is_file():
 arena_builder = ROOT / "Assets/Editor/PrototypeArenaBuilder.cs"
 if arena_builder.is_file():
     arena_source = arena_builder.read_text(encoding="utf-8")
-    for marker in ("BuildCentralLandmark", "BuildParkourCourse", "CreatePlayer", "CreateTrainingDummy", "BuildTorchesAndCrystals"):
+    for marker in ("BuildCentralLandmark", "BuildParkourCourse", "CreatePlayer", "CreateTrainingDummy", "BuildTorchesAndCrystals", "BuildImportedSetDressing", "SpawnKenney", "CreateKenneyMaterial"):
         if marker not in arena_source:
             errors.append(f"Arena builder is missing visual feature: {marker}")
     if "PrimitiveType.Octahedron" in arena_source:
