@@ -57,6 +57,7 @@ public static class PrototypeArenaBuilder
         Camera camera = CreateCamera(player.transform);
         ConfigurePlayer(player, camera);
         CreateLighting();
+        ValidateGeneratedArena(player, camera);
 
         RenderSettings.fog = true;
         RenderSettings.fogColor = new Color(.105f,.15f,.21f);
@@ -322,6 +323,35 @@ public static class PrototypeArenaBuilder
         orbit.SetTarget(target);
         cameraObject.transform.position = new Vector3(0f,4f,-11f);
         return camera;
+    }
+
+    private static void ValidateGeneratedArena(GameObject player, Camera camera)
+    {
+        GameObject[] tiles = Object.FindObjectsOfType<GameObject>();
+        int floorTiles = 0;
+        int visibleRenderers = 0;
+        int solidColliders = 0;
+        foreach (GameObject item in tiles)
+        {
+            if (item == null || item.name != "Imported stone path tile") continue;
+            floorTiles++;
+            foreach (Renderer renderer in item.GetComponentsInChildren<Renderer>(true))
+                if (renderer != null && renderer.enabled && renderer.GetComponent<MeshFilter>() != null)
+                    visibleRenderers++;
+            foreach (Collider collider in item.GetComponentsInChildren<Collider>(true))
+                if (collider != null && !collider.isTrigger)
+                    solidColliders++;
+        }
+
+        if (floorTiles != 49 || visibleRenderers < 49 || solidColliders < 49)
+            throw new System.InvalidOperationException("Arena validation failed before build: floor tiles=" +
+                floorTiles + ", visible mesh renderers=" + visibleRenderers + ", solid colliders=" +
+                solidColliders + ". Expected 49 of each.");
+        if (player == null || camera == null || camera.GetComponent<OrbitCamera>() == null)
+            throw new System.InvalidOperationException("Arena validation failed: player or playable camera is missing.");
+
+        Debug.Log("ARCANE RUSH arena validation passed: 49 floor tiles, " + visibleRenderers +
+            " visible mesh renderers, " + solidColliders + " solid colliders, player and camera present.");
     }
 
     private static void CreateLighting()
