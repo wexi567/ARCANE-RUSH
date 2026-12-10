@@ -30,7 +30,13 @@ namespace ArcaneRush
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Escape)) SetPaused(!paused);
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (!paused) SetPaused(true);
+                else if ((controlsPanel != null && controlsPanel.activeSelf) || (settingsPanel != null && settingsPanel.activeSelf))
+                    ShowMainPanel();
+                else SetPaused(false);
+            }
         }
 
         private void CreateUi()
