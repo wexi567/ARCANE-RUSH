@@ -209,9 +209,21 @@ internal sealed class LauncherForm : Form
             SafeExtract(zip, extracted);
             if (!File.Exists(Path.Combine(extracted, GameExecutable)))
                 throw new InvalidDataException($"Archiwum nie zawiera {GameExecutable}.");
-            Directory.CreateDirectory(gameDirectory);
-            CopyDirectory(extracted, gameDirectory);
-            File.WriteAllText(Path.Combine(gameDirectory, "version.txt"), pendingGameVersion);
+            File.WriteAllText(Path.Combine(extracted, "version.txt"), pendingGameVersion);
+            var backup = gameDirectory + ".previous";
+            TryDelete(backup);
+            if (Directory.Exists(gameDirectory)) Directory.Move(gameDirectory, backup);
+            try
+            {
+                Directory.Move(extracted, gameDirectory);
+                TryDelete(backup);
+            }
+            catch
+            {
+                if (!Directory.Exists(gameDirectory) && Directory.Exists(backup))
+                    Directory.Move(backup, gameDirectory);
+                throw;
+            }
             TryDelete(temp);
             status.Text = "Aktualizacja zakończona.";
             detail.Text = $"Zainstalowano wersję {pendingGameVersion}.";
@@ -318,19 +330,6 @@ internal sealed class LauncherForm : Form
                 throw new InvalidDataException("Archiwum zawiera nieprawidłową ścieżkę.");
         }
         archive.ExtractToDirectory(destination, overwriteFiles: true);
-    }
-
-    private static void CopyDirectory(string source, string destination)
-    {
-        Directory.CreateDirectory(destination);
-        foreach (var directory in Directory.GetDirectories(source, "*", SearchOption.AllDirectories))
-            Directory.CreateDirectory(Path.Combine(destination, Path.GetRelativePath(source, directory)));
-        foreach (var file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
-        {
-            var target = Path.Combine(destination, Path.GetRelativePath(source, file));
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(file, target, overwrite: true);
-        }
     }
 
     private void LaunchGame()
