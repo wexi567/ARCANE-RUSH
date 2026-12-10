@@ -8,12 +8,12 @@ ARCANE RUSH is a third-person elemental combat arena prototype built with Unity 
 - A rigged Quaternius wizard character with imported Idle, Walk, Run, Jump, Roll and Shoot animations.
 - An asset-based medieval village arena: imported Quaternius buildings, paths, rocks and bonfire, plus Kenney Castle Kit walls, towers, gate, bridge, banners, siege engines and trees.
 - The environment floor is assembled from imported path meshes. The player, training targets, spell projectiles, and visible map geometry use imported models rather than Unity primitive meshes.
-- Elemental gauntlet combat inspired by the broad feel of Spellbreak-style action: one primary spell on LMB, one secondary spell on RMB, five selectable elements, cooldowns and environmental reactions.
-- Five gauntlets: Fire, Frost, Lightning, Wind and Stone.
-- Elemental field reactions: Fire + Wind = Firestorm; Frost + Lightning = Shatterstorm; Stone + Wind = Sandstorm; Fire + Frost = Steam Burst.
+- Spellbreak-inspired dual-gauntlet combat: equip separate elements for LMB and RMB, with independent cooldowns, primary/secondary selection, projectile and area spells, and reactive elemental combos.
+- Five ready-asset gauntlets: Fire, Frost, Lightning, Wind and Stone. Each has a primary projectile and a secondary ability (elemental field or stone wall).
+- Ten elemental field reactions: Firestorm, Shatterstorm, Sandstorm, Steam Burst, Magma Burst, Plasma Surge, Blizzard, Thunderstorm, Crystal Shatter and Seismic Charge.
 - Spell projectiles use imported Quaternius elemental meshes and Kenney particle textures; area effects use imported particle textures.
-- ESC pause menu with Resume, Controls, Return to Main Menu and Quit.
-- Main menu with Play, Controls and Quit, using Kenney UI sprites and an imported medieval environment showcase.
+- ESC pause menu with Resume, Controls, Settings, Return to Main Menu and Quit. Settings include saved master volume, mouse sensitivity, fullscreen and resolution.
+- Main menu with Play, Controls, Settings and Quit, using Kenney UI sprites and an imported medieval environment showcase.
 - Offline singleplayer training arena with imported training dummies.
 
 ## Controls
@@ -27,10 +27,12 @@ ARCANE RUSH is a third-person elemental combat arena prototype built with Unity 
 | Mouse | Aim / camera |
 | LMB | Primary spell |
 | RMB | Secondary spell |
-| Q + mouse wheel | Select elemental gauntlet |
-| 1-5 | Quick gauntlet selection |
+| Q + mouse wheel | Select primary gauntlet |
+| Alt + Q + mouse wheel | Select secondary gauntlet |
+| 1-5 | Quick-select primary gauntlet |
+| F1-F5 | Quick-select secondary gauntlet |
 | B | Blink |
-| Esc | Pause menu |
+| Esc | Pause menu / back from settings |
 
 ## Ready-made art and licenses
 
@@ -52,7 +54,7 @@ GLB assets are imported by Unity glTFast (`com.unity.cloud.gltfast`).
 
 Download the latest ARCANE-RUSH-Launcher release asset, extract it to a writable folder and run `ARCANE RUSH Launcher.exe`. The launcher installs the game on first run, checks for updates and starts the installed game. Do not run it from inside the ZIP archive.
 
-The external launcher checks the latest release manifests, downloads the game or launcher packages, validates archive paths and installs updates. Saves and Unity persistent data are stored outside the game installation directory.
+The external launcher checks the latest release manifests, downloads the game or launcher packages, validates archive paths and installs updates. In-game display and audio preferences are stored locally and persist between sessions. Saves and Unity persistent data are stored outside the game installation directory.
 
 ## Multiplayer direction
 
