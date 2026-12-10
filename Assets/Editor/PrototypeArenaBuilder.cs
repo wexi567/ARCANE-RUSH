@@ -8,7 +8,7 @@ using System.IO;
 
 public static class PrototypeArenaBuilder
 {
-    private static Material stone, darkStone, trim, metal, wood, cloth, blueGlow, cyanGlow, orangeGlow, floorMat, dummyWood;
+    private static Material stone, darkStone, trim, metal, wood, cloth, blueGlow, cyanGlow, orangeGlow, floorMat, dummyWood, kenneyMaterial;
 
     [MenuItem("ARCANE RUSH/Create Prototype Arena")]
     public static void CreateArena()
@@ -34,9 +34,11 @@ public static class PrototypeArenaBuilder
         cyanGlow = Mat(new Color(.08f,.75f,1f), 2.2f);
         orangeGlow = Mat(new Color(1f,.24f,.035f), 2f);
         floorMat = Mat(new Color(.19f,.235f,.28f));
+        kenneyMaterial = CreateKenneyMaterial();
 
         BuildArenaFloor();
         BuildPerimeter();
+        BuildImportedSetDressing();
         BuildCentralLandmark();
         BuildParkourCourse();
         BuildTorchesAndCrystals();
@@ -133,6 +135,73 @@ public static class PrototypeArenaBuilder
     {
         Cube("Wall buttress",p+Vector3.up*2f,new Vector3(1.25f,4f,1.5f),stone);
         Cube("Buttress cap",p+Vector3.up*4.15f,new Vector3(1.8f,.35f,1.9f),trim);
+    }
+
+
+    private static Material CreateKenneyMaterial()
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        Material material = new Material(shader);
+        Texture2D atlas = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyCastleKit/Textures/colormap.png");
+        if (atlas != null) material.mainTexture = atlas;
+        material.color = Color.white;
+        return material;
+    }
+
+    private static void BuildImportedSetDressing()
+    {
+        // Real modular meshes from Kenney's CC0 Castle Kit replace the primitive-only look.
+        Vector3[] towers = {
+            new Vector3(-20f,0f,-20f), new Vector3(-20f,0f,20f),
+            new Vector3(20f,0f,-20f), new Vector3(20f,0f,20f)
+        };
+        foreach (Vector3 p in towers)
+        {
+            SpawnKenney("tower-square-base", p, Vector3.one * 2.15f, 0f);
+            SpawnKenney("tower-square-mid", p + Vector3.up * 2.05f, Vector3.one * 2.15f, 0f);
+            SpawnKenney("tower-square-top-roof", p + Vector3.up * 4.1f, Vector3.one * 2.15f, 0f);
+        }
+
+        SpawnKenney("wall-doorway", new Vector3(0f,0f,23.2f), Vector3.one * 2.2f, 0f);
+        SpawnKenney("gate", new Vector3(0f,0f,23.5f), Vector3.one * 2.2f, 0f);
+        SpawnKenney("bridge-straight", new Vector3(0f,0.1f,-18f), new Vector3(2.2f,2.2f,3.8f), 0f);
+        SpawnKenney("siege-catapult", new Vector3(-14f,0f,-17f), Vector3.one * 1.65f, 25f);
+        SpawnKenney("siege-trebuchet", new Vector3(14f,0f,-17f), Vector3.one * 1.45f, -25f);
+
+        SpawnKenney("flag-banner-long", new Vector3(-17f,0f,15f), Vector3.one * 2.3f, 0f);
+        SpawnKenney("flag-banner-long", new Vector3(17f,0f,15f), Vector3.one * 2.3f, 180f);
+        SpawnKenney("tree-large", new Vector3(-19f,0f,-11f), Vector3.one * 2.5f, 12f);
+        SpawnKenney("tree-large", new Vector3(19f,0f,11f), Vector3.one * 2.5f, -18f);
+        SpawnKenney("tree-small", new Vector3(18f,0f,-11f), Vector3.one * 2.2f, 35f);
+        SpawnKenney("tree-small", new Vector3(-18f,0f,11f), Vector3.one * 2.2f, -30f);
+        SpawnKenney("rocks-large", new Vector3(-18f,0f,2f), Vector3.one * 1.8f, 15f);
+        SpawnKenney("rocks-large", new Vector3(18f,0f,-2f), Vector3.one * 1.8f, -15f);
+        SpawnKenney("rocks-small", new Vector3(-12f,0f,-19f), Vector3.one * 1.7f, 0f);
+        SpawnKenney("rocks-small", new Vector3(12f,0f,-19f), Vector3.one * 1.7f, 0f);
+    }
+
+    private static void SpawnKenney(string assetName, Vector3 position, Vector3 scale, float yaw)
+    {
+        string path = "Assets/Art/ThirdParty/KenneyCastleKit/Models/" + assetName + ".fbx";
+        GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (source == null)
+        {
+            Debug.LogWarning("ARCANE RUSH: missing Kenney asset: " + path);
+            return;
+        }
+
+        GameObject instance = Object.Instantiate(source);
+        instance.name = "Kenney | " + assetName;
+        instance.transform.position = position;
+        instance.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        instance.transform.localScale = scale;
+        foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>(true))
+        {
+            Material[] materials = renderer.sharedMaterials;
+            for (int i = 0; i < materials.Length; i++) materials[i] = kenneyMaterial;
+            renderer.sharedMaterials = materials;
+        }
     }
 
     private static void BuildCentralLandmark()
