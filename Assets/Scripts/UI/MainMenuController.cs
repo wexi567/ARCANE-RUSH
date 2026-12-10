@@ -147,6 +147,7 @@ namespace ArcaneRush
             valueRect.offsetMin = new Vector2(14, 3);
             valueRect.offsetMax = new Vector2(-14, -3);
             valueText.alignment = TextAnchor.MiddleLeft;
+            valueText.raycastTarget = false;
 
             Text placeholderText = AddTextElement(fieldObject.transform, placeholder, 18, Vector2.zero, new Vector2(400, 44), new Color(.48f, .57f, .68f));
             RectTransform placeholderRect = placeholderText.rectTransform;
@@ -155,6 +156,7 @@ namespace ArcaneRush
             placeholderRect.offsetMin = new Vector2(14, 3);
             placeholderRect.offsetMax = new Vector2(-14, -3);
             placeholderText.alignment = TextAnchor.MiddleLeft;
+            placeholderText.raycastTarget = false;
 
             InputField input = fieldObject.GetComponent<InputField>();
             input.targetGraphic = image;
@@ -322,6 +324,11 @@ namespace ArcaneRush
             if (createRoomPanel != null) createRoomPanel.SetActive(false);
             if (joinRoomPanel != null) joinRoomPanel.SetActive(false);
             mainPanel.SetActive(true);
+        }
+
+        private void OnDestroy()
+        {
+            if (multiplayer != null) multiplayer.StatusChanged -= SetMultiplayerStatus;
         }
 
         private static void Play()
