@@ -68,7 +68,7 @@ namespace ArcaneRush
             controlsPanel = CreateCard(canvas.transform, new Vector2(.24f, .5f), new Vector2(600, 720), "Controls panel");
             AddText(controlsPanel.transform, "CONTROLS", 42, new Vector2(0, 255), new Vector2(520, 80), Color.white);
             AddText(controlsPanel.transform,
-                "W A S D     MOVE\nSHIFT       SPRINT\nSPACE       JUMP / DOUBLE JUMP\nCTRL        DODGE ROLL\nMOUSE       AIM / CAMERA\nLMB         PRIMARY SPELL\nRMB         SECONDARY SPELL\nQ + WHEEL  SELECT ELEMENT\n1-5         QUICK ELEMENT SELECT\nB           BLINK\nESC         PAUSE MENU",
+                "W A S D     MOVE\nSHIFT       SPRINT\nSPACE       JUMP / DOUBLE JUMP\nCTRL        DODGE ROLL\nMOUSE       AIM / CAMERA\nLMB         PRIMARY SPELL\nRMB         SECONDARY SPELL\nQ + WHEEL   PRIMARY GAUNTLET\nALT + Q      SECONDARY GAUNTLET\n1-5          QUICK PRIMARY SELECT\nF1-F5        QUICK SECONDARY SELECT\nB            BLINK\nESC         PAUSE MENU",
                 22, new Vector2(0, 30), new Vector2(520, 360), new Color(.8f, .88f, .98f));
             AddButton(controlsPanel.transform, "BACK", new Vector2(0, -230), ShowMainPanel);
             controlsPanel.SetActive(false);
