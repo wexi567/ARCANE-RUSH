@@ -41,6 +41,12 @@ namespace ArcaneRush
 
         public void SetSelectedElement(SpellElement element) => SelectedElement = element;
 
+        public void ConfigureAim(Camera camera, Transform point)
+        {
+            aimCamera = camera;
+            castPoint = point;
+        }
+
         private void Awake()
         {
             if (aimCamera == null) aimCamera = Camera.main;
