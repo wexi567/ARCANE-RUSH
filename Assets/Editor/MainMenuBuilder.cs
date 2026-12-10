@@ -60,8 +60,8 @@ public static class MainMenuBuilder
 
         GameObject manager = new GameObject("Main Menu Controller");
         MainMenuController controller = manager.AddComponent<MainMenuController>();
-        Sprite panel = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/ThirdParty/KenneyUI/button_rectangle_border.png");
-        Sprite button = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/ThirdParty/KenneyUI/button_rectangle_depth_flat.png");
+        Sprite panel = ReadyAssetImporter.LoadSprite("Assets/Art/ThirdParty/KenneyUI/button_rectangle_border.png");
+        Sprite button = ReadyAssetImporter.LoadSprite("Assets/Art/ThirdParty/KenneyUI/button_rectangle_depth_flat.png");
         controller.Configure(panel, button, wizard != null ? wizard.transform : null);
 
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/MainMenu.unity");
