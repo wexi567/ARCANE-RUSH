@@ -75,6 +75,8 @@ if manifest_path.is_file():
             errors.append("Packages/manifest.json must contain a dependencies object")
         if dependencies.get("com.unity.cloud.gltfast") != "6.21.0":
             errors.append("Unity glTFast 6.21.0 must be installed to import the ready-made GLB assets")
+        if dependencies.get("com.unity.ugui") != "2.0.0":
+            errors.append("uGUI 2.0.0 must be installed for the main and pause menus")
     except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         errors.append(f"Invalid package manifest: {exc}")
 
