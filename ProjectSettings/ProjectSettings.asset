@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 32
+  productGUID: cc621fe3a9bd6ee4f9d4610820970cf7
+  companyName: DefaultCompany
+  productName: ARCANE RUSH
+  bundleVersion: 4.0.5
+  m_ActiveColorSpace: 1
+  runInBackground: 1
+  usePlayerLog: 1
+  cloudProjectId: 36bd9c98-24f8-45ea-ab3b-3081fed77084
+  projectName: ARCANE RUSH
+  organizationId: ppaczkowski2
