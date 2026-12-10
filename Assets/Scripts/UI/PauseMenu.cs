@@ -62,17 +62,17 @@ namespace ArcaneRush
 
             mainPanel = CreateCard(overlay.transform, "Pause panel");
             AddText(mainPanel.transform, "PAUSED", 38, new Vector2(0, 205), new Vector2(540, 70), Color.white);
-            AddButton(mainPanel.transform, "RESUME", new Vector2(0, 105), () => SetPaused(false));
-            AddButton(mainPanel.transform, "CONTROLS", new Vector2(0, 65), ShowControls);
-            AddButton(mainPanel.transform, "SETTINGS", new Vector2(0, -5), ShowSettings);
-            AddButton(mainPanel.transform, "RETURN TO MAIN MENU", new Vector2(0, -75), ReturnToMenu);
+            AddButton(mainPanel.transform, "RESUME", new Vector2(0, 125), () => SetPaused(false));
+            AddButton(mainPanel.transform, "CONTROLS", new Vector2(0, 55), ShowControls);
+            AddButton(mainPanel.transform, "SETTINGS", new Vector2(0, -15), ShowSettings);
+            AddButton(mainPanel.transform, "RETURN TO MAIN MENU", new Vector2(0, -85), ReturnToMenu);
             AddButton(mainPanel.transform, "QUIT GAME", new Vector2(0, -155), QuitGame);
             settingsPanel = SettingsPanelUI.Create(overlay.transform, panelSprite, buttonSprite, ShowMainPanel);
 
             controlsPanel = CreateCard(overlay.transform, "Controls panel");
             AddText(controlsPanel.transform, "CONTROLS", 38, new Vector2(0, 205), new Vector2(540, 70), Color.white);
             AddText(controlsPanel.transform,
-                "W A S D     MOVE\nSHIFT       SPRINT\nSPACE       JUMP / DOUBLE JUMP\nCTRL        DODGE ROLL\nMOUSE       AIM / CAMERA\nLMB         PRIMARY SPELL\nRMB         SECONDARY SPELL\nQ + WHEEL  SELECT ELEMENT\n1-5         QUICK ELEMENT SELECT\nB           BLINK",
+                "W A S D     MOVE\nSHIFT       SPRINT\nSPACE       JUMP / DOUBLE JUMP\nCTRL        DODGE ROLL\nMOUSE       AIM / CAMERA\nLMB         PRIMARY SPELL\nRMB         SECONDARY SPELL\nQ + WHEEL   PRIMARY GAUNTLET\nALT + Q      SECONDARY GAUNTLET\n1-5          QUICK PRIMARY SELECT\nF1-F5        QUICK SECONDARY SELECT\nB            BLINK",
                 21, new Vector2(0, 25), new Vector2(520, 300), new Color(.78f, .87f, .98f));
             AddButton(controlsPanel.transform, "BACK", new Vector2(0, -175), ShowMainPanel);
             controlsPanel.SetActive(false);
