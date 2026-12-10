@@ -18,11 +18,12 @@ public static class ArcaneRushBuild
 
         Debug.Log("Building ARCANE RUSH version: " + PlayerSettings.bundleVersion);
         PrototypeArenaBuilder.CreateArenaForBuild();
+        MainMenuBuilder.CreateMenuForBuild();
 
         const string outputDirectory = "Build/Windows";
         Directory.CreateDirectory(outputDirectory);
 
-        string[] scenes = { "Assets/Scenes/PrototypeArena.unity" };
+        string[] scenes = { "Assets/Scenes/MainMenu.unity", "Assets/Scenes/PrototypeArena.unity" };
         BuildPlayerOptions options = new BuildPlayerOptions
         {
             scenes = scenes,
