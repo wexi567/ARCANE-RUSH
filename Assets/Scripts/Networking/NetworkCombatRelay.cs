@@ -96,7 +96,8 @@ namespace ArcaneRush
             {
                 ProjectileState p = projectiles[i];
                 float distance = p.Speed * delta;
-                RaycastHit[] hits = Physics.SphereCastAll(p.Position, .42f, p.Direction, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                float hitRadius = p.Element == (int)SpellElement.Fire ? .62f : .42f;
+                RaycastHit[] hits = Physics.SphereCastAll(p.Position, hitRadius, p.Direction, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
                 bool impacted = false;
                 System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
                 foreach (RaycastHit hit in hits)

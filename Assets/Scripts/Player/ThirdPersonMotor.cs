@@ -96,9 +96,13 @@ namespace ArcaneRush
                 Vector3 targetVelocity = desiredDirection * speed;
                 float control = grounded ? 1f : airControl;
                 planarVelocity = Vector3.MoveTowards(planarVelocity, targetVelocity, acceleration * control * Time.deltaTime);
-                if (desiredDirection.sqrMagnitude > 0.01f)
+                OrbitCamera cameraMode = Camera.main != null ? Camera.main.GetComponent<OrbitCamera>() : null;
+                Vector3 facingDirection = cameraMode != null && cameraMode.IsFirstPerson && cameraTransform != null
+                    ? Vector3.ProjectOnPlane(cameraTransform.forward, Vector3.up).normalized
+                    : desiredDirection;
+                if (facingDirection.sqrMagnitude > 0.01f)
                 {
-                    Quaternion targetRotation = Quaternion.LookRotation(desiredDirection, Vector3.up);
+                    Quaternion targetRotation = Quaternion.LookRotation(facingDirection, Vector3.up);
                     transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, 14f * Time.deltaTime);
                 }
             }
