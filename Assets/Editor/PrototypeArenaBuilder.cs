@@ -27,6 +27,16 @@ public static class PrototypeArenaBuilder
     private static void BuildArena()
     {
         Directory.CreateDirectory("Assets/Scenes");
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        EnsureImportedModel(Village + "path-square.glb");
+        EnsureImportedModel(WizardPath);
+        EnsureImportedModel(Village + "house-1.glb");
+        EnsureImportedModel(Village + "inn.glb");
+        EnsureImportedModel(Village + "bell-tower.glb");
+        EnsureImportedModel(Village + "blacksmith.glb");
+        EnsureImportedModel(Village + "well.glb");
+        EnsureImportedModel(Village + "bonfire-lit.glb");
+        EnsureImportedModel("Assets/Art/ThirdParty/Quaternius/FantasyProps/dummy.glb");
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         kenneyMaterial = CreateKenneyMaterial();
 
@@ -66,7 +76,11 @@ public static class PrototypeArenaBuilder
         GameObject tile = Spawn(Village + "path-square.glb", "Stone floor tile prefab", Vector3.zero, Vector3.one, 0f);
         if (tile == null) return;
         AddFloorSupportColliders(tile);
-        PrefabUtility.SaveAsPrefabAsset(tile, "Assets/Resources/Environment/StoneFloorTile.prefab");
+        if (CountRenderers(tile) == 0)
+            throw new System.InvalidOperationException("Floor tile imported without visible geometry: " + Village + "path-square.glb");
+        GameObject savedPrefab = PrefabUtility.SaveAsPrefabAsset(tile, "Assets/Resources/Environment/StoneFloorTile.prefab");
+        if (savedPrefab == null)
+            throw new System.InvalidOperationException("Failed to save Resources/Environment/StoneFloorTile.prefab.");
         Object.DestroyImmediate(tile);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
@@ -75,12 +89,18 @@ public static class PrototypeArenaBuilder
     private static void BuildAssetBasedFloor()
     {
         // Quaternius path-square is a ready-made modular ground mesh; it is tiled, not replaced with a generated plane.
+        int placed = 0;
         for (int x = -3; x <= 3; x++)
         for (int z = -3; z <= 3; z++)
         {
             GameObject tile = Spawn(Village + "path-square.glb", "Imported stone path tile", new Vector3(x * 6f, 0f, z * 6f), Vector3.one * 12f, 0f);
+            if (tile == null || CountRenderers(tile) == 0)
+                throw new System.InvalidOperationException("Arena floor tile has no visible mesh. Refusing to build an empty arena.");
             AddFloorSupportColliders(tile);
+            placed++;
         }
+        if (placed != 49)
+            throw new System.InvalidOperationException("Arena floor generation incomplete. Expected 49 tiles, got " + placed + ".");
     }
 
     private static void BuildFortress()
@@ -321,14 +341,39 @@ public static class PrototypeArenaBuilder
         fill.transform.rotation = Quaternion.Euler(18f,145f,0f);
     }
 
+    private static void EnsureImportedModel(string path)
+    {
+        if (!File.Exists(path))
+            throw new System.IO.FileNotFoundException("Required map model is missing from the project.", path);
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+        GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (source == null)
+        {
+            Object mainAsset = AssetDatabase.LoadMainAssetAtPath(path);
+            source = mainAsset as GameObject;
+        }
+        if (source == null || CountRenderers(source) == 0)
+            throw new System.InvalidOperationException("glTFast did not import visible mesh geometry for: " + path);
+    }
+
+    private static int CountRenderers(GameObject root)
+    {
+        return root == null ? 0 : root.GetComponentsInChildren<Renderer>(true).Length;
+    }
+
     private static GameObject Spawn(string path, string name, Vector3 position, Vector3 scale, float yaw, bool collidable = false)
     {
+        if (!File.Exists(path))
+            throw new System.IO.FileNotFoundException("Required ready-made model is missing.", path);
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
         GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(path);
         if (source == null)
         {
             Debug.LogError("ARCANE RUSH: required ready-made asset failed to import: " + path);
             return null;
         }
+        if (CountRenderers(source) == 0)
+            throw new System.InvalidOperationException("Imported model contains no visible renderers: " + path);
         GameObject instance = Object.Instantiate(source);
         instance.name = name;
         instance.transform.position = position;
