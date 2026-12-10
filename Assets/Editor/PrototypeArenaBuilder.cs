@@ -46,6 +46,7 @@ public static class PrototypeArenaBuilder
         BuildFortress();
         BuildVillageSetDressing();
         BuildParkourRoutes();
+        BuildElementalShrines();
         BuildArcaneLandmarks();
 
         GameObject player = CreatePlayer();
@@ -57,6 +58,7 @@ public static class PrototypeArenaBuilder
         Camera camera = CreateCamera(player.transform);
         ConfigurePlayer(player, camera);
         CreateLighting();
+        ValidateGeneratedArena(player, camera);
 
         RenderSettings.fog = true;
         RenderSettings.fogColor = new Color(.105f,.15f,.21f);
@@ -184,6 +186,49 @@ public static class PrototypeArenaBuilder
         SpawnKenney("bridge-straight", new Vector3(17f,1.35f,0f), new Vector3(2.2f,2.2f,3.8f), 0f);
         Spawn(Village + "path-straight.glb", "Parkour | imported stair approach", new Vector3(-13f,1f,-8f), Vector3.one * 5f, 0f, true);
         Spawn(Village + "path-straight.glb", "Parkour | imported stair approach", new Vector3(13f,1f,8f), Vector3.one * 5f, 180f, true);
+    }
+
+    private static void BuildElementalShrines()
+    {
+        // Four distinct combat lanes lead to imported elemental shrines around the central arena.
+        Vector3[] positions =
+        {
+            new Vector3(-16f,0f,0f),
+            new Vector3(16f,0f,0f),
+            new Vector3(0f,0f,16f),
+            new Vector3(0f,0f,-16f)
+        };
+        string[] elements =
+        {
+            Elements + "20-element-fire.glb",
+            Elements + "21-element-lightning.glb",
+            Elements + "22-element-air.glb",
+            Elements + "25-element-earth.glb"
+        };
+        string[] names = { "Fire", "Lightning", "Air", "Earth" };
+
+        for (int i = 0; i < positions.Length; i++)
+        {
+            Vector3 position = positions[i];
+            Spawn(Village + "path-square.glb", "Shrine platform | " + names[i],
+                position, Vector3.one * 4.6f, i * 90f, true);
+            SpawnKenney("tower-square-base", position + Vector3.up * .15f,
+                Vector3.one * 1.15f, i * 90f);
+            Spawn(elements[i], "Elemental shrine | " + names[i],
+                position + Vector3.up * 1.65f, Vector3.one * .78f, i * 90f);
+            SpawnKenney("flag-banner-long", position + new Vector3(0f,0f,2.1f),
+                Vector3.one * .85f, i * 90f);
+        }
+
+        // Ready-made path modules make each shrine reachable without blocking the central spell arena.
+        Spawn(Village + "path-straight.glb", "Shrine approach | west",
+            new Vector3(-10f,.05f,0f), Vector3.one * 2.8f, 90f, true);
+        Spawn(Village + "path-straight.glb", "Shrine approach | east",
+            new Vector3(10f,.05f,0f), Vector3.one * 2.8f, -90f, true);
+        Spawn(Village + "path-straight.glb", "Shrine approach | north",
+            new Vector3(0f,.05f,10f), Vector3.one * 2.8f, 0f, true);
+        Spawn(Village + "path-straight.glb", "Shrine approach | south",
+            new Vector3(0f,.05f,-10f), Vector3.one * 2.8f, 180f, true);
     }
 
     private static void BuildArcaneLandmarks()
@@ -322,6 +367,35 @@ public static class PrototypeArenaBuilder
         orbit.SetTarget(target);
         cameraObject.transform.position = new Vector3(0f,4f,-11f);
         return camera;
+    }
+
+    private static void ValidateGeneratedArena(GameObject player, Camera camera)
+    {
+        GameObject[] tiles = Object.FindObjectsOfType<GameObject>();
+        int floorTiles = 0;
+        int visibleRenderers = 0;
+        int solidColliders = 0;
+        foreach (GameObject item in tiles)
+        {
+            if (item == null || item.name != "Imported stone path tile") continue;
+            floorTiles++;
+            foreach (Renderer renderer in item.GetComponentsInChildren<Renderer>(true))
+                if (renderer != null && renderer.enabled && renderer.GetComponent<MeshFilter>() != null)
+                    visibleRenderers++;
+            foreach (Collider collider in item.GetComponentsInChildren<Collider>(true))
+                if (collider != null && !collider.isTrigger)
+                    solidColliders++;
+        }
+
+        if (floorTiles != 49 || visibleRenderers < 49 || solidColliders < 49)
+            throw new System.InvalidOperationException("Arena validation failed before build: floor tiles=" +
+                floorTiles + ", visible mesh renderers=" + visibleRenderers + ", solid colliders=" +
+                solidColliders + ". Expected 49 of each.");
+        if (player == null || camera == null || camera.GetComponent<OrbitCamera>() == null)
+            throw new System.InvalidOperationException("Arena validation failed: player or playable camera is missing.");
+
+        Debug.Log("ARCANE RUSH arena validation passed: 49 floor tiles, " + visibleRenderers +
+            " visible mesh renderers, " + solidColliders + " solid colliders, player and camera present.");
     }
 
     private static void CreateLighting()

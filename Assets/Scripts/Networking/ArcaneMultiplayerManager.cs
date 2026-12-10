@@ -32,6 +32,7 @@ namespace ArcaneRush
         private Lobby currentLobby;
         private bool isHost;
         private bool servicesReady;
+        private Task servicesInitializationTask;
 
         public static ArcaneMultiplayerManager EnsureExists()
         {
@@ -107,11 +108,35 @@ namespace ArcaneRush
         private async Task InitializeServices()
         {
             if (servicesReady) return;
+
+            // Unity Gaming Services cannot initialize without the Cloud Project ID
+            // embedded by linking this Unity project in the Editor.
+            if (string.IsNullOrWhiteSpace(Application.cloudProjectId))
+                throw new InvalidOperationException(
+                    "Brak Unity Cloud Project ID. Otwórz projekt w Unity Hub, wejdź w Edit > Project Settings > Services i połącz go z projektem Unity Cloud. Następnie w Unity Dashboard włącz Authentication, Lobby i Relay.");
+
+            if (servicesInitializationTask == null)
+                servicesInitializationTask = InitializeServicesInternal();
+
+            try
+            {
+                await servicesInitializationTask;
+                servicesReady = true;
+            }
+            catch
+            {
+                servicesInitializationTask = null;
+                throw;
+            }
+        }
+
+        private static async Task InitializeServicesInternal()
+        {
             if (UnityServices.State != ServicesInitializationState.Initialized)
                 await UnityServices.InitializeAsync();
+
             if (!AuthenticationService.Instance.IsSignedIn)
                 await AuthenticationService.Instance.SignInAnonymouslyAsync();
-            servicesReady = true;
         }
 
         public async void CreateRoom(string roomName, string password, int maxPlayers)
@@ -168,6 +193,9 @@ namespace ArcaneRush
             }
             catch (Exception exception)
             {
+                Debug.LogError("ARCANE RUSH UGS diagnostics: CloudProjectId=" +
+                    (string.IsNullOrWhiteSpace(Application.cloudProjectId) ? "<missing>" : Application.cloudProjectId) +
+                    ", ServicesState=" + UnityServices.State);
                 Debug.LogException(exception);
                 if (networkManager != null && networkManager.IsListening) networkManager.Shutdown();
                 SetStatus("Nie udało się utworzyć pokoju: " + GetFriendlyError(exception));
@@ -239,6 +267,9 @@ namespace ArcaneRush
             }
             catch (Exception exception)
             {
+                Debug.LogError("ARCANE RUSH UGS diagnostics: CloudProjectId=" +
+                    (string.IsNullOrWhiteSpace(Application.cloudProjectId) ? "<missing>" : Application.cloudProjectId) +
+                    ", ServicesState=" + UnityServices.State);
                 Debug.LogException(exception);
                 if (networkManager != null && networkManager.IsListening) networkManager.Shutdown();
                 SetStatus("Nie udało się dołączyć: " + GetFriendlyError(exception));
@@ -327,11 +358,21 @@ namespace ArcaneRush
 
         private static string GetFriendlyError(Exception exception)
         {
-            string message = exception.Message ?? "Nieznany błąd.";
-            if (message.IndexOf("project", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                message.IndexOf("configuration", StringComparison.OrdinalIgnoreCase) >= 0)
-                return "Projekt wymaga jednorazowego połączenia z Unity Gaming Services w Unity Editorze.";
-            return exception.GetType().Name + ": " + message;
+            if (string.IsNullOrWhiteSpace(Application.cloudProjectId))
+                return "Brak połączenia projektu z Unity Cloud. W Unity Editorze otwórz Edit > Project Settings > Services, połącz projekt z Unity Cloud, a następnie w Dashboard włącz Authentication, Lobby i Relay.";
+
+            StringBuilder details = new StringBuilder();
+            Exception current = exception;
+            int depth = 0;
+            while (current != null && depth < 6)
+            {
+                if (depth > 0) details.Append(" -> ");
+                details.Append(current.GetType().Name).Append(": ").Append(current.Message);
+                current = current.InnerException;
+                depth++;
+            }
+
+            return details.ToString();
         }
 
         private void SetStatus(string message)

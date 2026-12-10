@@ -6,46 +6,59 @@ namespace ArcaneRush
     {
         private const string TileName = "Imported stone path tile";
         private const string TileResource = "Environment/StoneFloorTile";
+        private const int ExpectedTileCount = 49;
 
         private void Start()
         {
             Transform[] allTransforms = FindObjectsOfType<Transform>();
             int tileCount = 0;
             int invalidTileCount = 0;
+            GameObject reusableTile = Resources.Load<GameObject>(TileResource);
+
             foreach (Transform item in allTransforms)
             {
                 if (item == null || item.name != TileName) continue;
-                if (item.GetComponentsInChildren<Renderer>(true).Length == 0)
+
+                if (!HasVisibleFloorMesh(item.gameObject))
                 {
                     invalidTileCount++;
-                    Destroy(item.gameObject);
+                    if (reusableTile == null && HasAnyMesh(item.gameObject))
+                        reusableTile = item.gameObject;
                     continue;
                 }
+
+                EnableVisibleRenderers(item.gameObject);
                 EnsureTileCollision(item.gameObject);
                 tileCount++;
+                if (reusableTile == null) reusableTile = item.gameObject;
             }
 
-            if (invalidTileCount > 0 || tileCount != 49)
+            if (invalidTileCount > 0 || tileCount != ExpectedTileCount)
             {
-                Debug.LogError("ARCANE RUSH: arena floor is incomplete or invisible (valid tiles: " + tileCount + ", invalid tiles: " + invalidTileCount + "). Rebuilding the complete floor from the bundled prefab.");
+                Debug.LogError("ARCANE RUSH: arena floor invalid/incomplete (valid=" + tileCount +
+                    ", invalid=" + invalidTileCount + "). Rebuilding it from the bundled ready-made mesh.");
                 foreach (Transform item in allTransforms)
-                    if (item != null && item.name == TileName && item.gameObject != null)
+                    if (item != null && item.name == TileName)
                         Destroy(item.gameObject);
-                tileCount = BuildFallbackFloor();
+
+                tileCount = BuildFallbackFloor(reusableTile);
             }
 
-            if (tileCount != 49)
-                Debug.LogError("ARCANE RUSH: CRITICAL — arena floor could not be restored. Check the Unity GLB import/build log.");
-            else
-                Debug.Log("ARCANE RUSH arena bootstrap: 49 visible floor tiles and colliders verified.");
+            if (tileCount != ExpectedTileCount)
+            {
+                Debug.LogError("ARCANE RUSH: CRITICAL — no complete floor could be created. Check Resources/Environment/StoneFloorTile and the imported Quaternius path mesh.");
+                return;
+            }
+
+            Debug.Log("ARCANE RUSH arena bootstrap: " + tileCount +
+                " visible floor tiles, enabled renderers and solid colliders verified.");
         }
 
-        private static int BuildFallbackFloor()
+        private static int BuildFallbackFloor(GameObject prefab)
         {
-            GameObject prefab = Resources.Load<GameObject>(TileResource);
-            if (prefab == null || prefab.GetComponentsInChildren<Renderer>(true).Length == 0)
+            if (prefab == null || !HasVisibleFloorMesh(prefab))
             {
-                Debug.LogError("ARCANE RUSH: fallback floor prefab is missing or has no visible mesh at Resources/Environment/StoneFloorTile.");
+                Debug.LogError("ARCANE RUSH: no valid floor source found. The bundled floor prefab and scene tile are both unusable.");
                 return 0;
             }
 
@@ -55,19 +68,56 @@ namespace ArcaneRush
             {
                 GameObject tile = Instantiate(prefab, new Vector3(x * 6f, 0f, z * 6f), Quaternion.identity);
                 tile.name = TileName;
+                tile.SetActive(true);
                 tile.transform.localScale = Vector3.one * 12f;
-                if (tile.GetComponentsInChildren<Renderer>(true).Length == 0)
+                EnableVisibleRenderers(tile);
+
+                if (!HasVisibleFloorMesh(tile))
                 {
-                    Debug.LogError("ARCANE RUSH: fallback tile instantiated without renderers.");
+                    Debug.LogError("ARCANE RUSH: restored floor tile has no enabled visible mesh.");
                     Destroy(tile);
                     continue;
                 }
+
                 EnsureTileCollision(tile);
                 count++;
             }
 
-            Debug.LogWarning("ARCANE RUSH: arena floor was missing; restored it from the bundled ready-made tile asset.");
+            Debug.LogWarning("ARCANE RUSH: restored floor using the ready-made Quaternius Medieval Village path mesh.");
             return count;
+        }
+
+        private static bool HasAnyMesh(GameObject root)
+        {
+            if (root == null) return false;
+            foreach (MeshFilter filter in root.GetComponentsInChildren<MeshFilter>(true))
+                if (filter.sharedMesh != null) return true;
+            return false;
+        }
+
+        private static bool HasVisibleFloorMesh(GameObject root)
+        {
+            if (root == null) return false;
+            foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (renderer == null || renderer.GetComponent<MeshFilter>() == null) continue;
+                MeshFilter filter = renderer.GetComponent<MeshFilter>();
+                if (filter.sharedMesh == null) continue;
+                Vector3 size = filter.sharedMesh.bounds.size;
+                if (size.x > .05f && size.z > .05f) return true;
+            }
+            return false;
+        }
+
+        private static void EnableVisibleRenderers(GameObject root)
+        {
+            if (root == null) return;
+            foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (renderer == null || renderer.GetComponent<MeshFilter>() == null) continue;
+                renderer.enabled = true;
+                renderer.gameObject.SetActive(true);
+            }
         }
 
         private static void EnsureTileCollision(GameObject tile)
