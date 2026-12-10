@@ -2,6 +2,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using System;
+using System.Globalization;
 
 namespace ArcaneRush
 {
@@ -13,6 +15,17 @@ namespace ArcaneRush
         private GameObject mainPanel;
         private GameObject controlsPanel;
         private GameObject settingsPanel;
+        private GameObject multiplayerPanel;
+        private GameObject createRoomPanel;
+        private GameObject joinRoomPanel;
+        private InputField createNameInput;
+        private InputField createPasswordInput;
+        private InputField createMaxPlayersInput;
+        private InputField joinNameInput;
+        private InputField joinPasswordInput;
+        private Text createStatus;
+        private Text joinStatus;
+        private ArcaneMultiplayerManager multiplayer;
 
         public void Configure(Sprite panel, Sprite button, Transform character)
         {
@@ -27,6 +40,8 @@ namespace ArcaneRush
             Cursor.visible = true;
             Time.timeScale = 1f;
             GameSettings.Apply();
+            multiplayer = ArcaneMultiplayerManager.EnsureExists();
+            multiplayer.StatusChanged += SetMultiplayerStatus;
             CreateUi();
         }
 
@@ -34,7 +49,12 @@ namespace ArcaneRush
         {
             if (showcaseCharacter != null)
                 showcaseCharacter.Rotate(Vector3.up, 12f * Time.deltaTime, Space.World);
-            if (Input.GetKeyDown(KeyCode.Escape) && ((controlsPanel != null && controlsPanel.activeSelf) || (settingsPanel != null && settingsPanel.activeSelf)))
+            if (Input.GetKeyDown(KeyCode.Escape) &&
+                ((controlsPanel != null && controlsPanel.activeSelf) ||
+                 (settingsPanel != null && settingsPanel.activeSelf) ||
+                 (multiplayerPanel != null && multiplayerPanel.activeSelf) ||
+                 (createRoomPanel != null && createRoomPanel.activeSelf) ||
+                 (joinRoomPanel != null && joinRoomPanel.activeSelf)))
                 ShowMainPanel();
         }
 
@@ -59,11 +79,45 @@ namespace ArcaneRush
             mainPanel = CreateCard(canvas.transform, new Vector2(.24f, .5f), new Vector2(600, 720), "Main menu panel");
             AddText(mainPanel.transform, "ARCANE RUSH", 52, new Vector2(0, 255), new Vector2(520, 90), Color.white);
             AddText(mainPanel.transform, "ELEMENTAL COMBAT ARENA", 18, new Vector2(0, 195), new Vector2(500, 35), new Color(.42f, .78f, 1f));
-            AddButton(mainPanel.transform, "PLAY", new Vector2(0, 105), Play);
-            AddButton(mainPanel.transform, "CONTROLS", new Vector2(0, 25), ShowControls);
-            AddButton(mainPanel.transform, "SETTINGS", new Vector2(0, -55), ShowSettings);
-            AddButton(mainPanel.transform, "QUIT", new Vector2(0, -135), Quit);
+            AddButton(mainPanel.transform, "PLAY", new Vector2(0, 120), Play);
+            AddButton(mainPanel.transform, "MULTIPLAYER", new Vector2(0, 45), ShowMultiplayer);
+            AddButton(mainPanel.transform, "CONTROLS", new Vector2(0, -30), ShowControls);
+            AddButton(mainPanel.transform, "SETTINGS", new Vector2(0, -105), ShowSettings);
+            AddButton(mainPanel.transform, "QUIT", new Vector2(0, -180), Quit);
             settingsPanel = SettingsPanelUI.Create(canvas.transform, panelSprite, buttonSprite, ShowMainPanel);
+
+            multiplayerPanel = CreateCard(canvas.transform, new Vector2(.24f, .5f), new Vector2(600, 720), "Multiplayer panel");
+            AddText(multiplayerPanel.transform, "MULTIPLAYER", 42, new Vector2(0, 245), new Vector2(520, 80), Color.white);
+            AddText(multiplayerPanel.transform, "HOST A ROOM OR JOIN A FRIEND", 17, new Vector2(0, 190), new Vector2(500, 35), new Color(.55f, .78f, 1f));
+            AddButton(multiplayerPanel.transform, "CREATE ROOM", new Vector2(0, 75), ShowCreateRoom);
+            AddButton(multiplayerPanel.transform, "JOIN ROOM", new Vector2(0, -15), ShowJoinRoom);
+            AddButton(multiplayerPanel.transform, "BACK", new Vector2(0, -125), ShowMainPanel);
+            multiplayerPanel.SetActive(false);
+
+            createRoomPanel = CreateCard(canvas.transform, new Vector2(.24f, .5f), new Vector2(600, 720), "Create room panel");
+            AddText(createRoomPanel.transform, "CREATE ROOM", 40, new Vector2(0, 245), new Vector2(520, 75), Color.white);
+            AddText(createRoomPanel.transform, "ROOM NAME", 16, new Vector2(0, 165), new Vector2(440, 28), new Color(.68f, .8f, .94f));
+            createNameInput = AddInputField(createRoomPanel.transform, "Room name", new Vector2(0, 120), false, false);
+            AddText(createRoomPanel.transform, "PASSWORD", 16, new Vector2(0, 50), new Vector2(440, 28), new Color(.68f, .8f, .94f));
+            createPasswordInput = AddInputField(createRoomPanel.transform, "Password", new Vector2(0, 5), true, false);
+            AddText(createRoomPanel.transform, "MAX PLAYERS (2-8)", 16, new Vector2(0, -65), new Vector2(440, 28), new Color(.68f, .8f, .94f));
+            createMaxPlayersInput = AddInputField(createRoomPanel.transform, "8", new Vector2(0, -110), false, true);
+            createMaxPlayersInput.text = "8";
+            createStatus = AddTextElement(createRoomPanel.transform, "", 15, new Vector2(0, -175), new Vector2(500, 55), new Color(.55f, .82f, 1f));
+            AddButton(createRoomPanel.transform, "CREATE AND HOST", new Vector2(0, -245), CreateRoom);
+            AddButton(createRoomPanel.transform, "BACK", new Vector2(0, -315), ShowMultiplayer);
+            createRoomPanel.SetActive(false);
+
+            joinRoomPanel = CreateCard(canvas.transform, new Vector2(.24f, .5f), new Vector2(600, 720), "Join room panel");
+            AddText(joinRoomPanel.transform, "JOIN ROOM", 40, new Vector2(0, 245), new Vector2(520, 75), Color.white);
+            AddText(joinRoomPanel.transform, "ROOM NAME", 16, new Vector2(0, 155), new Vector2(440, 28), new Color(.68f, .8f, .94f));
+            joinNameInput = AddInputField(joinRoomPanel.transform, "Room name", new Vector2(0, 110), false, false);
+            AddText(joinRoomPanel.transform, "PASSWORD", 16, new Vector2(0, 35), new Vector2(440, 28), new Color(.68f, .8f, .94f));
+            joinPasswordInput = AddInputField(joinRoomPanel.transform, "Password", new Vector2(0, -10), true, false);
+            joinStatus = AddTextElement(joinRoomPanel.transform, "", 15, new Vector2(0, -90), new Vector2(500, 55), new Color(.55f, .82f, 1f));
+            AddButton(joinRoomPanel.transform, "JOIN", new Vector2(0, -175), JoinRoom);
+            AddButton(joinRoomPanel.transform, "BACK", new Vector2(0, -255), ShowMultiplayer);
+            joinRoomPanel.SetActive(false);
 
             controlsPanel = CreateCard(canvas.transform, new Vector2(.24f, .5f), new Vector2(600, 720), "Controls panel");
             AddText(controlsPanel.transform, "CONTROLS", 42, new Vector2(0, 255), new Vector2(520, 80), Color.white);
@@ -72,6 +126,114 @@ namespace ArcaneRush
                 22, new Vector2(0, 30), new Vector2(520, 360), new Color(.8f, .88f, .98f));
             AddButton(controlsPanel.transform, "BACK", new Vector2(0, -230), ShowMainPanel);
             controlsPanel.SetActive(false);
+        }
+
+        private InputField AddInputField(Transform parent, string placeholder, Vector2 position, bool password, bool integer)
+        {
+            GameObject fieldObject = new GameObject("Input | " + placeholder, typeof(RectTransform), typeof(Image), typeof(InputField));
+            fieldObject.transform.SetParent(parent, false);
+            RectTransform rect = fieldObject.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(.5f, .5f);
+            rect.anchorMax = new Vector2(.5f, .5f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = new Vector2(430, 52);
+            Image image = fieldObject.GetComponent<Image>();
+            image.color = new Color(.035f, .07f, .11f, .98f);
+
+            Text valueText = AddTextElement(fieldObject.transform, "", 19, Vector2.zero, new Vector2(400, 44), Color.white);
+            RectTransform valueRect = valueText.rectTransform;
+            valueRect.anchorMin = Vector2.zero;
+            valueRect.anchorMax = Vector2.one;
+            valueRect.offsetMin = new Vector2(14, 3);
+            valueRect.offsetMax = new Vector2(-14, -3);
+            valueText.alignment = TextAnchor.MiddleLeft;
+            valueText.raycastTarget = false;
+
+            Text placeholderText = AddTextElement(fieldObject.transform, placeholder, 18, Vector2.zero, new Vector2(400, 44), new Color(.48f, .57f, .68f));
+            RectTransform placeholderRect = placeholderText.rectTransform;
+            placeholderRect.anchorMin = Vector2.zero;
+            placeholderRect.anchorMax = Vector2.one;
+            placeholderRect.offsetMin = new Vector2(14, 3);
+            placeholderRect.offsetMax = new Vector2(-14, -3);
+            placeholderText.alignment = TextAnchor.MiddleLeft;
+            placeholderText.raycastTarget = false;
+
+            InputField input = fieldObject.GetComponent<InputField>();
+            input.targetGraphic = image;
+            input.textComponent = valueText;
+            input.placeholder = placeholderText;
+            input.contentType = password ? InputField.ContentType.Password :
+                integer ? InputField.ContentType.IntegerNumber : InputField.ContentType.Standard;
+            input.characterLimit = integer ? 1 : 64;
+            return input;
+        }
+
+        private Text AddTextElement(Transform parent, string value, int size, Vector2 position, Vector2 dimensions, Color color)
+        {
+            GameObject textObject = new GameObject("Text | " + value, typeof(RectTransform), typeof(Text));
+            textObject.transform.SetParent(parent, false);
+            RectTransform rect = textObject.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(.5f, .5f);
+            rect.anchorMax = new Vector2(.5f, .5f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = dimensions;
+            Text text = textObject.GetComponent<Text>();
+            text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            text.text = value;
+            text.fontSize = size;
+            text.color = color;
+            text.alignment = TextAnchor.MiddleCenter;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            return text;
+        }
+
+        private void SetMultiplayerStatus(string message)
+        {
+            if (createStatus != null) createStatus.text = message;
+            if (joinStatus != null) joinStatus.text = message;
+        }
+
+        private void ShowMultiplayer()
+        {
+            mainPanel.SetActive(false);
+            controlsPanel.SetActive(false);
+            if (settingsPanel != null) settingsPanel.SetActive(false);
+            multiplayerPanel.SetActive(true);
+            createRoomPanel.SetActive(false);
+            joinRoomPanel.SetActive(false);
+        }
+
+        private void ShowCreateRoom()
+        {
+            multiplayerPanel.SetActive(false);
+            createRoomPanel.SetActive(true);
+            joinRoomPanel.SetActive(false);
+            SetMultiplayerStatus("Nazwa: 3-32 znaki. Hasło: 4-64 znaki. Limit: 2-8 graczy.");
+        }
+
+        private void ShowJoinRoom()
+        {
+            multiplayerPanel.SetActive(false);
+            createRoomPanel.SetActive(false);
+            joinRoomPanel.SetActive(true);
+            SetMultiplayerStatus("Wpisz dokładną nazwę pokoju i hasło hosta.");
+        }
+
+        private void CreateRoom()
+        {
+            int.TryParse(createMaxPlayersInput.text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int maxPlayers);
+            if (maxPlayers < 2 || maxPlayers > 8)
+            {
+                SetMultiplayerStatus("Limit graczy musi wynosić od 2 do 8.");
+                return;
+            }
+            multiplayer.CreateRoom(createNameInput.text, createPasswordInput.text, maxPlayers);
+        }
+
+        private void JoinRoom()
+        {
+            multiplayer.JoinRoom(joinNameInput.text, joinPasswordInput.text);
         }
 
         private GameObject CreateCard(Transform parent, Vector2 anchor, Vector2 size, string name)
@@ -138,6 +300,9 @@ namespace ArcaneRush
             mainPanel.SetActive(false);
             controlsPanel.SetActive(true);
             if (settingsPanel != null) settingsPanel.SetActive(false);
+            if (multiplayerPanel != null) multiplayerPanel.SetActive(false);
+            if (createRoomPanel != null) createRoomPanel.SetActive(false);
+            if (joinRoomPanel != null) joinRoomPanel.SetActive(false);
         }
 
         private void ShowSettings()
@@ -145,6 +310,9 @@ namespace ArcaneRush
             mainPanel.SetActive(false);
             controlsPanel.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(true);
+            if (multiplayerPanel != null) multiplayerPanel.SetActive(false);
+            if (createRoomPanel != null) createRoomPanel.SetActive(false);
+            if (joinRoomPanel != null) joinRoomPanel.SetActive(false);
         }
 
         private void ShowMainPanel()
@@ -152,7 +320,15 @@ namespace ArcaneRush
             GameSettings.Save();
             controlsPanel.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(false);
+            if (multiplayerPanel != null) multiplayerPanel.SetActive(false);
+            if (createRoomPanel != null) createRoomPanel.SetActive(false);
+            if (joinRoomPanel != null) joinRoomPanel.SetActive(false);
             mainPanel.SetActive(true);
+        }
+
+        private void OnDestroy()
+        {
+            if (multiplayer != null) multiplayer.StatusChanged -= SetMultiplayerStatus;
         }
 
         private static void Play()

@@ -173,6 +173,8 @@ namespace ArcaneRush
         private void ReturnToMenu()
         {
             Time.timeScale = 1f;
+            ArcaneMultiplayerManager manager = ArcaneMultiplayerManager.Instance;
+            if (manager != null) manager.LeaveSession();
             SceneManager.LoadScene("MainMenu");
         }
 

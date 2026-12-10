@@ -87,7 +87,11 @@ namespace ArcaneRush
             Texture2D texture = GetTexture(element);
             float damage = element == SpellElement.Stone ? 34f : 24f;
             float speed = element == SpellElement.Stone ? 18f : projectileSpeed;
-            SpawnProjectile(model, texture, origin, direction, damage, speed, ElementColors[(int)element], .48f, element);
+            NetworkCombatRelay networkCombat = GetComponent<NetworkCombatRelay>();
+            if (networkCombat != null && networkCombat.IsSpawned)
+                networkCombat.RequestPrimary(origin, direction, element, damage, speed);
+            else
+                SpawnProjectile(model, texture, origin, direction, damage, speed, ElementColors[(int)element], .48f, element);
             return true;
         }
 
@@ -102,6 +106,13 @@ namespace ArcaneRush
             Vector3 direction = GetAimDirection();
             Vector3 point = origin + direction * 11f;
             if (Physics.Raycast(origin, direction, out RaycastHit hit, 42f)) point = hit.point;
+
+            NetworkCombatRelay networkCombat = GetComponent<NetworkCombatRelay>();
+            if (networkCombat != null && networkCombat.IsSpawned)
+            {
+                networkCombat.RequestSecondary(origin, direction, element);
+                return true;
+            }
 
             switch (element)
             {
@@ -134,6 +145,38 @@ namespace ArcaneRush
             transform.position = destination;
             if (controller != null) controller.enabled = true;
             SpawnParticleBurst(transform.position, GetTexture(SpellElement.Wind), ElementColors[(int)SpellElement.Wind], 22, .45f);
+        }
+
+        public void SpawnNetworkProjectileVisual(Vector3 origin, Vector3 direction, SpellElement element, float speed)
+        {
+            GameObject root = new GameObject("Network spell visual | " + element);
+            root.transform.SetPositionAndRotation(origin + direction * 1.1f, Quaternion.LookRotation(direction));
+            GameObject model = GetProjectileModel(element);
+            if (model != null)
+            {
+                GameObject visual = Instantiate(model, root.transform, false);
+                visual.name = "Imported replicated spell mesh";
+                visual.transform.localScale = Vector3.one * .48f;
+            }
+            Texture2D texture = GetTexture(element);
+            if (texture != null) CreateParticleEmitter(root.transform, texture, ElementColors[(int)element], true, 42f, .28f, .42f);
+            root.AddComponent<NetworkSpellVisual>().Initialize(direction, speed, 5f);
+        }
+
+        public void SpawnNetworkFieldVisual(Vector3 point, SpellElement element, float radius, float duration)
+        {
+            GameObject field = new GameObject("Network elemental field visual | " + element);
+            field.transform.position = point + Vector3.up * .15f;
+            Texture2D texture = GetTexture(element);
+            if (texture != null) CreateParticleEmitter(field.transform, texture, ElementColors[(int)element], true, 18f, .9f, radius * .55f);
+            Texture2D secondary = particleTextures != null && particleTextures.Length > 6 ? particleTextures[6] : texture;
+            if (secondary != null) CreateParticleEmitter(field.transform, secondary, ElementColors[(int)element], true, 8f, 1.2f, radius * .75f);
+            Destroy(field, duration);
+        }
+
+        public void SpawnNetworkImpactVisual(Vector3 point, SpellElement element)
+        {
+            SpawnParticleBurst(point, GetTexture(element), ElementColors[(int)element], 32, .8f);
         }
 
         private Vector3 GetCastOrigin()
@@ -490,6 +533,30 @@ namespace ArcaneRush
             if (owner != null) owner.ReactFields(this, field, (transform.position + field.transform.position) * .5f);
             Destroy(field.gameObject);
             Destroy(gameObject);
+        }
+    }
+}
+
+namespace ArcaneRush
+{
+    public sealed class NetworkSpellVisual : MonoBehaviour
+    {
+        private Vector3 direction;
+        private float speed;
+        private float remaining;
+
+        public void Initialize(Vector3 moveDirection, float moveSpeed, float lifetime)
+        {
+            direction = moveDirection.normalized;
+            speed = Mathf.Clamp(moveSpeed, 5f, 45f);
+            remaining = lifetime;
+        }
+
+        private void Update()
+        {
+            transform.position += direction * speed * Time.deltaTime;
+            remaining -= Time.deltaTime;
+            if (remaining <= 0f) Destroy(gameObject);
         }
     }
 }
