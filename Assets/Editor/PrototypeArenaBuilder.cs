@@ -41,6 +41,7 @@ public static class PrototypeArenaBuilder
         player.AddComponent<ThirdPersonMotor>();
         player.AddComponent<SpellCaster>();
         player.AddComponent<SpellWheel>();
+        player.AddComponent<ArcaneRushUpdater>();
         player.GetComponent<Renderer>().sharedMaterial = MakeMaterial(new Color(0.15f, 0.55f, 0.95f));
 
         GameObject cameraObject = new GameObject("Main Camera");
