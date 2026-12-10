@@ -48,8 +48,10 @@ namespace ArcaneRush
 
         private static Slider AddSlider(Transform parent, Vector2 position, float value, float min, float max)
         {
-            GameObject root = new GameObject("Settings slider", typeof(RectTransform), typeof(Slider));
+            GameObject root = new GameObject("Settings slider", typeof(RectTransform), typeof(Image), typeof(Slider));
             root.transform.SetParent(parent, false);
+            Image hitArea = root.GetComponent<Image>();
+            hitArea.color = new Color(0f, 0f, 0f, 0f);
             RectTransform rootRect = root.GetComponent<RectTransform>();
             rootRect.anchorMin = new Vector2(.5f, .5f);
             rootRect.anchorMax = new Vector2(.5f, .5f);
@@ -57,6 +59,7 @@ namespace ArcaneRush
             rootRect.sizeDelta = new Vector2(380f, 26f);
 
             GameObject background = CreateImage(root.transform, "Slider background", new Color(.015f, .025f, .045f, .95f));
+            background.GetComponent<Image>().raycastTarget = false;
             RectTransform bg = background.GetComponent<RectTransform>();
             bg.anchorMin = new Vector2(0f, .35f);
             bg.anchorMax = new Vector2(1f, .65f);
@@ -64,6 +67,7 @@ namespace ArcaneRush
             bg.offsetMax = Vector2.zero;
 
             GameObject fill = CreateImage(root.transform, "Slider fill", new Color(.18f, .62f, .95f, 1f));
+            fill.GetComponent<Image>().raycastTarget = false;
             RectTransform fillRect = fill.GetComponent<RectTransform>();
             fillRect.anchorMin = new Vector2(0f, .35f);
             fillRect.anchorMax = new Vector2(1f, .65f);
@@ -71,6 +75,7 @@ namespace ArcaneRush
             fillRect.offsetMax = Vector2.zero;
 
             GameObject handle = CreateImage(root.transform, "Slider handle", Color.white);
+            handle.GetComponent<Image>().raycastTarget = false;
             RectTransform handleRect = handle.GetComponent<RectTransform>();
             handleRect.sizeDelta = new Vector2(20f, 30f);
 
