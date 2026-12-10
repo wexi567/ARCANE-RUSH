@@ -223,7 +223,7 @@ public static class PrototypeArenaBuilder
         Texture2D wheelPanel = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyUI/button_rectangle_border.png");
         Texture2D wheelButton = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyUI/button_rectangle_depth_flat.png");
         SpellWheel wheel = player.GetComponent<SpellWheel>();
-        if (wheel != null) wheel.ConfigureUiAssets(wheelPanel, wheelButton);
+        if (wheel != null) wheel.ConfigureUiAssets(wheelPanel, wheelButton, new[] { fire, frostTexture, lightningTexture, windTexture, stoneTexture }, circle);
 
         Sprite panelSprite = ReadyAssetImporter.LoadSprite("Assets/Art/ThirdParty/KenneyUI/button_rectangle_border.png");
         Sprite buttonSprite = ReadyAssetImporter.LoadSprite("Assets/Art/ThirdParty/KenneyUI/button_rectangle_depth_flat.png");
