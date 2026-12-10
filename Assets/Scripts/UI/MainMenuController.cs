@@ -67,21 +67,19 @@ namespace ArcaneRush
 
         private void CreateUi()
         {
-            if (FindObjectOfType<EventSystem>() == null)
-            {
-                GameObject eventObject = new GameObject("EventSystem");
-                eventObject.AddComponent<EventSystem>();
-                eventObject.AddComponent<StandaloneInputModule>();
-            }
+            EnsureUiInput();
 
             GameObject canvasObject = new GameObject("ARCANE RUSH | Main Menu UI");
             Canvas canvas = canvasObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 20;
+            canvas.enabled = true;
             CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
-            canvasObject.AddComponent<GraphicRaycaster>();
+            GraphicRaycaster raycaster = canvasObject.AddComponent<GraphicRaycaster>();
+            raycaster.enabled = true;
+            canvasObject.SetActive(true);
 
             mainPanel = CreateCard(canvas.transform, new Vector2(.24f, .5f), new Vector2(600, 720), "Main menu panel");
             AddText(mainPanel.transform, "ARCANE RUSH", 52, new Vector2(0, 255), new Vector2(520, 90), Color.white);
@@ -133,6 +131,41 @@ namespace ArcaneRush
                 22, new Vector2(0, 30), new Vector2(520, 360), new Color(.8f, .88f, .98f));
             AddButton(controlsPanel.transform, "BACK", new Vector2(0, -230), ShowMainPanel);
             controlsPanel.SetActive(false);
+        }
+
+        private static void EnsureUiInput()
+        {
+            EventSystem eventSystem = FindObjectOfType<EventSystem>();
+            if (eventSystem == null)
+            {
+                GameObject eventObject = new GameObject("ARCANE RUSH | EventSystem");
+                eventSystem = eventObject.AddComponent<EventSystem>();
+            }
+
+            eventSystem.gameObject.SetActive(true);
+            eventSystem.enabled = true;
+            eventSystem.sendNavigationEvents = true;
+
+            StandaloneInputModule standalone = eventSystem.GetComponent<StandaloneInputModule>();
+            BaseInputModule[] modules = eventSystem.GetComponents<BaseInputModule>();
+            foreach (BaseInputModule module in modules)
+            {
+                if (module == null || module == standalone) continue;
+                module.enabled = false;
+                Destroy(module);
+            }
+
+            if (standalone == null)
+                standalone = eventSystem.gameObject.AddComponent<StandaloneInputModule>();
+
+            standalone.enabled = true;
+            standalone.forceModuleActive = true;
+            eventSystem.UpdateModules();
+
+            Debug.Log("ARCANE RUSH UI INPUT: EventSystem=" + eventSystem.name +
+                ", module=" + standalone.GetType().Name +
+                ", enabled=" + standalone.enabled +
+                ", inputBackend=Legacy Input Manager");
         }
 
         private InputField AddInputField(Transform parent, string placeholder, Vector2 position, bool password, bool integer)
@@ -315,7 +348,9 @@ namespace ArcaneRush
             Image image = buttonObject.GetComponent<Image>();
             image.sprite = buttonSprite;
             image.color = new Color(.1f, .34f, .56f, .98f);
+            image.raycastTarget = true;
             Button button = buttonObject.GetComponent<Button>();
+            button.interactable = true;
             button.targetGraphic = image;
             ColorBlock colors = button.colors;
             colors.normalColor = new Color(.12f, .35f, .58f);

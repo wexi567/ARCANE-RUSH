@@ -139,6 +139,12 @@ if "LockCursor(true);" not in camera_target:
 menu_source = (ROOT / "Assets/Scripts/UI/MainMenuController.cs").read_text(encoding="utf-8")
 if "private void LateUpdate()" not in menu_source or "Cursor.visible = true;" not in menu_source:
     errors.append("Main menu must keep the cursor visible and unlocked for button interaction")
+if "EnsureUiInput();" not in menu_source or "GetComponent<StandaloneInputModule>()" not in menu_source:
+    errors.append("Main menu must explicitly configure a working StandaloneInputModule even when an EventSystem already exists")
+if "standalone.forceModuleActive = true;" not in menu_source or "eventSystem.UpdateModules();" not in menu_source:
+    errors.append("Main menu EventSystem must activate and refresh its input module")
+if "raycaster.enabled = true;" not in menu_source or "button.interactable = true;" not in menu_source:
+    errors.append("Main menu canvas raycaster and buttons must be explicitly enabled")
 
 updater_path = ROOT / "Assets/Scripts/Training/ArcaneRushUpdater.cs"
 if updater_path.is_file():
