@@ -81,8 +81,8 @@ jobs:
         id: current-main
         shell: pwsh
         run: |
-          $head = (Invoke-RestMethod -Uri "https://api.github.com/repos/\${{ github.repository }}/commits/main").sha
-          $isLatest = $head -eq "\${{ github.sha }}"
+          $head = (Invoke-RestMethod -Uri "https://api.github.com/repos/${{ github.repository }}/commits/main").sha
+          $isLatest = $head -eq "${{ github.sha }}"
           "is_latest=$($isLatest.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
       - name: Download Unity game package
         if: steps.current-main.outputs.is_latest == 'true'
@@ -121,8 +121,8 @@ jobs:
         if: steps.current-main.outputs.is_latest == 'true'
         shell: pwsh
         run: |
-          $head = (Invoke-RestMethod -Uri "https://api.github.com/repos/\${{ github.repository }}/commits/main").sha
-          $isLatest = $head -eq "\${{ github.sha }}"
+          $head = (Invoke-RestMethod -Uri "https://api.github.com/repos/${{ github.repository }}/commits/main").sha
+          $isLatest = $head -eq "${{ github.sha }}"
           "is_latest=$($isLatest.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
       - name: Publish stable update release
         if: steps.release-latest.outputs.is_latest == 'true'
