@@ -12,6 +12,7 @@ namespace ArcaneRush
         private GameObject overlay;
         private GameObject mainPanel;
         private GameObject controlsPanel;
+        private GameObject settingsPanel;
         private bool paused;
 
         public void ConfigureUiAssets(Sprite panel, Sprite button)
@@ -22,6 +23,7 @@ namespace ArcaneRush
 
         private void Start()
         {
+            GameSettings.Apply();
             CreateUi();
             SetPaused(false);
         }
@@ -55,9 +57,11 @@ namespace ArcaneRush
             mainPanel = CreateCard(overlay.transform, "Pause panel");
             AddText(mainPanel.transform, "PAUSED", 38, new Vector2(0, 205), new Vector2(540, 70), Color.white);
             AddButton(mainPanel.transform, "RESUME", new Vector2(0, 105), () => SetPaused(false));
-            AddButton(mainPanel.transform, "CONTROLS", new Vector2(0, 25), ShowControls);
-            AddButton(mainPanel.transform, "RETURN TO MAIN MENU", new Vector2(0, -55), ReturnToMenu);
-            AddButton(mainPanel.transform, "QUIT GAME", new Vector2(0, -135), QuitGame);
+            AddButton(mainPanel.transform, "CONTROLS", new Vector2(0, 65), ShowControls);
+            AddButton(mainPanel.transform, "SETTINGS", new Vector2(0, -5), ShowSettings);
+            AddButton(mainPanel.transform, "RETURN TO MAIN MENU", new Vector2(0, -75), ReturnToMenu);
+            AddButton(mainPanel.transform, "QUIT GAME", new Vector2(0, -155), QuitGame);
+            settingsPanel = SettingsPanelUI.Create(overlay.transform, panelSprite, buttonSprite, ShowMainPanel);
 
             controlsPanel = CreateCard(overlay.transform, "Controls panel");
             AddText(controlsPanel.transform, "CONTROLS", 38, new Vector2(0, 205), new Vector2(540, 70), Color.white);
@@ -132,11 +136,20 @@ namespace ArcaneRush
         {
             mainPanel.SetActive(false);
             controlsPanel.SetActive(true);
+            if (settingsPanel != null) settingsPanel.SetActive(false);
+        }
+
+        private void ShowSettings()
+        {
+            mainPanel.SetActive(false);
+            controlsPanel.SetActive(false);
+            if (settingsPanel != null) settingsPanel.SetActive(true);
         }
 
         private void ShowMainPanel()
         {
             controlsPanel.SetActive(false);
+            if (settingsPanel != null) settingsPanel.SetActive(false);
             mainPanel.SetActive(true);
         }
 
