@@ -166,6 +166,8 @@ public static class PrototypeArenaBuilder
         Directory.CreateDirectory("Assets/Resources");
         GameObject networkPlayer = CreatePlayer();
         ConfigurePlayer(networkPlayer, null);
+        ArcaneRushUpdater updater = networkPlayer.GetComponent<ArcaneRushUpdater>();
+        if (updater != null) Object.DestroyImmediate(updater);
         networkPlayer.AddComponent<NetworkObject>();
         networkPlayer.AddComponent<OwnerNetworkTransform>();
         networkPlayer.AddComponent<NetworkHealth>();
