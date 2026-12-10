@@ -179,6 +179,13 @@ if settings_ui_path.is_file():
         if marker not in settings_ui_source:
             errors.append(f"Settings panel is missing: {marker}")
 
+menu_builder_path = ROOT / "Assets/Editor/MainMenuBuilder.cs"
+if menu_builder_path.is_file():
+    menu_builder_source = menu_builder_path.read_text(encoding="utf-8")
+    for marker in ("NetworkManager", "UnityTransport", "NetworkWizard.prefab", "ArcaneMultiplayerManager"):
+        if marker not in menu_builder_source:
+            errors.append(f"Main menu network bootstrap is missing: {marker}")
+
 build_path = ROOT / "Assets/Editor/ArcaneRushBuild.cs"
 if build_path.is_file():
     build_source = build_path.read_text(encoding="utf-8")
