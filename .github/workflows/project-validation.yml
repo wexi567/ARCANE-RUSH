@@ -41,13 +41,18 @@ jobs:
           echo "Disk space after cleanup:"
           df -h /
 
+      - name: Write build version
+        run: |
+          mkdir -p Assets/Resources
+          printf 'prototype-%s' "$GITHUB_RUN_NUMBER" > Assets/Resources/BuildVersion.txt
+          echo "Build version: $(cat Assets/Resources/BuildVersion.txt)"
+
       - name: Build ARCANE RUSH for Windows
         uses: game-ci/unity-builder@v4
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          GITHUB_RUN_NUMBER: ${{ github.run_number }}
         with:
           targetPlatform: StandaloneWindows64
           unityVersion: 6000.3.0f1
