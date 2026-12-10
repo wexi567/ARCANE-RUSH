@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
@@ -8,6 +9,11 @@ public static class ArcaneRushBuild
 {
     public static void BuildWindows()
     {
+        string runNumber = Environment.GetEnvironmentVariable("GITHUB_RUN_NUMBER");
+        if (int.TryParse(runNumber, out int buildNumber) && buildNumber > 0)
+            PlayerSettings.bundleVersion = "prototype-" + buildNumber;
+
+        Debug.Log("Building ARCANE RUSH version: " + PlayerSettings.bundleVersion);
         PrototypeArenaBuilder.CreateArenaForBuild();
 
         const string outputDirectory = "Build/Windows";
