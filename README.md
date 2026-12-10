@@ -1,43 +1,20 @@
 # ARCANE RUSH
 
-A low-poly third-person magic arena and parkour game prototype built with Unity 6 LTS and C#.
+ARCANE RUSH is a third-person elemental combat arena prototype built with Unity 6.3 LTS and C#.
 
-## Current prototype
+## Current playable foundation
 
-- Third-person movement: sprint, jump, double jump, air control and roll.
-- Orbit camera controlled by the mouse.
-- Hold Q to open the spell selector; use the mouse wheel to choose a spell; release Q to cast.
-- Initial spells: Fireball, Stone Wall, Tornado, Lightning, Ice Shard, Ice Floor, Wind Blast and Blink.
-- Training dummies with health and hit feedback.
-- Low-poly fantasy arena with fortress walls, towers, arches, rune floor, central obelisk, glowing crystals, torches and parkour routes.
-- Real Kenney Castle Kit 2.0 models: modular tower sections, gate, bridge, siege engines, banners, trees and rocks (CC0).
-- Low-poly mage character and reinforced wooden training targets.
-- Emissive spell projectiles, trails, animated vortex rings and lightning effects.
-
-## Third-party assets
-
-The prototype includes selected models from Kenney Castle Kit 2.0. They are licensed under CC0 1.0; the original license text and asset attribution are stored in `Assets/Art/ThirdParty/KenneyCastleKit/`. Source: https://kenney.nl/assets/castle-kit.
-
-## Requirements
-
-- Windows 10/11, x64.
-- Unity 6 LTS (6000.3 or newer) for opening the project in the editor.
-
-## Playing
-
-Download the latest ARCANE-RUSH-Launcher release asset, extract it to a writable folder and run ARCANE RUSH Launcher.exe. The launcher installs the game on first run and then starts it. Do not run it from inside the ZIP archive.
-
-## Updating
-
-ARCANE RUSH uses a separate Windows launcher, following the same update architecture as Random RPG:
-
-1. The launcher checks launcher_version.json and version.json from the latest GitHub Release.
-2. It compares the installed launcher and game versions with the published manifests.
-3. It downloads the relevant ZIP package, validates archive paths and installs the files.
-4. If the launcher itself must be replaced, a PowerShell helper waits for the old process to exit, copies the new launcher and restarts it.
-5. The launcher starts the game only after the installed version is ready.
-
-Game saves and Unity persistent data are stored outside the game installation folder and are not overwritten by game updates. Keep the launcher folder writable by your Windows account.
+- Third-person movement with sprint, jump, double jump, dodge roll and mouse orbit camera.
+- A rigged Quaternius wizard character with imported Idle, Walk, Run, Jump, Roll and Shoot animations.
+- An asset-based medieval village arena: imported Quaternius buildings, paths, rocks and bonfire, plus Kenney Castle Kit walls, towers, gate, bridge, banners, siege engines and trees.
+- The environment floor is assembled from imported path meshes. The player, training targets, spell projectiles, and visible map geometry use imported models rather than Unity primitive meshes.
+- Elemental gauntlet combat inspired by the broad feel of Spellbreak-style action: one primary spell on LMB, one secondary spell on RMB, five selectable elements, cooldowns and environmental reactions.
+- Five gauntlets: Fire, Frost, Lightning, Wind and Stone.
+- Elemental field reactions: Fire + Wind = Firestorm; Frost + Lightning = Shatterstorm; Stone + Wind = Sandstorm; Fire + Frost = Steam Burst.
+- Spell projectiles use imported Quaternius elemental meshes and Kenney particle textures; area effects use imported particle textures.
+- ESC pause menu with Resume, Controls, Return to Main Menu and Quit.
+- Main menu with Play, Controls and Quit, using Kenney UI sprites and an imported medieval environment showcase.
+- Offline singleplayer training arena with imported training dummies.
 
 ## Controls
 
@@ -46,17 +23,41 @@ Game saves and Unity persistent data are stored outside the game installation fo
 | WASD | Move |
 | Shift | Sprint |
 | Space | Jump / double jump |
-| Ctrl | Roll |
-| Mouse | Orbit camera |
-| Hold Q | Spell selector |
-| Mouse wheel (while Q is held) | Select spell |
-| Release Q | Cast |
-| Esc | Release/lock cursor |
+| Ctrl | Dodge roll |
+| Mouse | Aim / camera |
+| LMB | Primary spell |
+| RMB | Secondary spell |
+| Q + mouse wheel | Select elemental gauntlet |
+| 1-5 | Quick gauntlet selection |
+| B | Blink |
+| Esc | Pause menu |
+
+## Ready-made art and licenses
+
+All visible character, environment, prop, projectile and particle artwork in the current art pass comes from imported asset packs. Runtime code configures gameplay, collision and particle playback; it does not generate replacement character or environment meshes.
+
+- Quaternius Ultimate Animated Character (wizard), Medieval Village, Fantasy Props and 3D Card Kit - Fantasy: CC0 1.0. Sources and license notes: `Assets/Art/ThirdParty/Quaternius/LICENSE.txt`.
+- Kenney Castle Kit: CC0 1.0. Source and license notes: `Assets/Art/ThirdParty/KenneyCastleKit/LICENSES/`.
+- Kenney Particle Pack: CC0. License: `Assets/Art/ThirdParty/KenneyParticlePack/LICENSE.txt`.
+- Kenney UI Pack: CC0. License: `Assets/Art/ThirdParty/KenneyUI/LICENSE.txt`.
+
+GLB assets are imported by Unity glTFast (`com.unity.cloud.gltfast`).
+
+## Requirements
+
+- Windows 10/11, x64.
+- Unity 6.3 LTS (6000.3.x) to open and edit the project.
+
+## Playing and updating
+
+Download the latest ARCANE-RUSH-Launcher release asset, extract it to a writable folder and run `ARCANE RUSH Launcher.exe`. The launcher installs the game on first run, checks for updates and starts the installed game. Do not run it from inside the ZIP archive.
+
+The external launcher checks the latest release manifests, downloads the game or launcher packages, validates archive paths and installs updates. Saves and Unity persistent data are stored outside the game installation directory.
 
 ## Multiplayer direction
 
 The intended online model is player-hosted sessions for up to 8 players (host-client), with Steam lobbies/invites and Steam Networking Sockets. There will be no dedicated-server fleet. Offline singleplayer must remain usable without Steam or an internet connection. Networking is not implemented yet.
 
-## Development
+## Build and verification
 
-The public GitHub repository contains the Unity project and publishes Windows game and launcher packages through GitHub Actions. The release workflow validates the project, builds the Windows game, compiles a self-contained .NET launcher and publishes stable update manifests. Unity play-mode and end-to-end updater testing still need to be performed on a Windows PC.
+GitHub Actions validates the project, imports the GLB assets through Unity glTFast, builds the Windows game with both scenes, compiles the self-contained .NET launcher and publishes a release. The CI build verifies compilation and packaging; it does not replace a Windows playtest of combat feel, camera, animation and updater behavior.
