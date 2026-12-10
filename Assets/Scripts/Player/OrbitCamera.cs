@@ -26,7 +26,6 @@ namespace ArcaneRush
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Escape)) LockCursor(Cursor.lockState != CursorLockMode.Locked);
             if (Cursor.lockState == CursorLockMode.Locked)
             {
                 yaw += Input.GetAxis("Mouse X") * sensitivity;
