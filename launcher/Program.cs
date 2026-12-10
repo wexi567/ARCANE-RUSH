@@ -260,7 +260,7 @@ internal sealed class LauncherForm : Form
 
             var script = Path.Combine(temp, "replace-launcher.ps1");
             var launcherExe = Path.Combine(root, "ARCANE RUSH Launcher.exe");
-            var ps = $"""
+            var ps = $$"""
                 $ErrorActionPreference = 'Stop'
                 $pidToWait = {{Environment.ProcessId}}
                 while (Get-Process -Id $pidToWait -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 400 }
