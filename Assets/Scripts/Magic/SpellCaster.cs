@@ -2,16 +2,44 @@ using UnityEngine;
 
 namespace ArcaneRush
 {
-    public enum SpellType { Fireball, StoneWall, Tornado, Lightning, IceShard, IceFloor, WindBlast, Blink }
+    public enum SpellElement { Fire, Frost, Lightning, Wind, Stone }
 
     public sealed class SpellCaster : MonoBehaviour
     {
+        [Header("Ready-made spell models")]
+        [SerializeField] private GameObject[] projectileModels = new GameObject[5];
+        [SerializeField] private GameObject stoneWallModel;
+        [Header("Ready-made particle textures")]
+        [SerializeField] private Texture2D[] particleTextures = new Texture2D[8];
+        [Header("Combat")]
         [SerializeField] private Camera aimCamera;
         [SerializeField] private Transform castPoint;
-        [SerializeField] private float castCooldown = 0.22f;
-        [SerializeField] private float projectileSpeed = 24f;
+        [SerializeField] private float projectileSpeed = 25f;
+        [SerializeField] private float primaryCooldown = 0.42f;
+        [SerializeField] private float secondaryCooldown = 2.2f;
         [SerializeField] private float blinkDistance = 8f;
-        private float cooldownTimer;
+
+        private float primaryTimer;
+        private float secondaryTimer;
+        public SpellElement SelectedElement { get; private set; } = SpellElement.Fire;
+
+        private static readonly Color[] ElementColors =
+        {
+            new Color(1f, .29f, .055f),
+            new Color(.25f, .78f, 1f),
+            new Color(.48f, .68f, 1f),
+            new Color(.72f, .9f, 1f),
+            new Color(.82f, .65f, .4f)
+        };
+
+        public void ConfigureReadyAssets(GameObject[] models, GameObject wall, Texture2D[] textures)
+        {
+            projectileModels = models;
+            stoneWallModel = wall;
+            particleTextures = textures;
+        }
+
+        public void SetSelectedElement(SpellElement element) => SelectedElement = element;
 
         private void Awake()
         {
@@ -19,178 +47,366 @@ namespace ArcaneRush
             if (castPoint == null) castPoint = transform;
         }
 
-        private void Update() { if (cooldownTimer > 0f) cooldownTimer -= Time.deltaTime; }
-
-        public bool Cast(SpellType spell)
+        private void Update()
         {
-            if (cooldownTimer > 0f) return false;
-            cooldownTimer = castCooldown;
-            if (aimCamera == null) aimCamera = Camera.main;
-            Vector3 origin = castPoint != null ? castPoint.position : transform.position + Vector3.up;
-            Vector3 direction = aimCamera != null ? aimCamera.transform.forward : transform.forward;
-            Vector3 point = origin + direction * 12f;
-            if (Physics.Raycast(origin, direction, out RaycastHit hit, 60f)) point = hit.point;
+            if (Time.timeScale <= 0f) return;
+            if (primaryTimer > 0f) primaryTimer -= Time.deltaTime;
+            if (secondaryTimer > 0f) secondaryTimer -= Time.deltaTime;
+            if (Input.GetKey(KeyCode.Q)) return;
 
-            switch (spell)
+            if (Input.GetMouseButtonDown(0)) CastPrimary();
+            if (Input.GetMouseButtonDown(1)) CastSecondary();
+        }
+
+        public bool CastPrimary()
+        {
+            if (primaryTimer > 0f) return false;
+            primaryTimer = primaryCooldown;
+            PlayCastAnimation();
+
+            Vector3 origin = GetCastOrigin();
+            Vector3 direction = GetAimDirection();
+            GameObject model = GetProjectileModel(SelectedElement);
+            Texture2D texture = GetTexture(SelectedElement);
+            float damage = SelectedElement == SpellElement.Stone ? 34f : 24f;
+            float speed = SelectedElement == SpellElement.Stone ? 18f : projectileSpeed;
+            SpawnProjectile(model, texture, origin, direction, damage, speed, ElementColors[(int)SelectedElement], .48f);
+            return true;
+        }
+
+        public bool CastSecondary()
+        {
+            if (secondaryTimer > 0f) return false;
+            secondaryTimer = secondaryCooldown;
+            PlayCastAnimation();
+
+            Vector3 origin = GetCastOrigin();
+            Vector3 direction = GetAimDirection();
+            Vector3 point = origin + direction * 11f;
+            if (Physics.Raycast(origin, direction, out RaycastHit hit, 42f)) point = hit.point;
+
+            switch (SelectedElement)
             {
-                case SpellType.Fireball: SpawnProjectile(origin, direction, 18f, new Color(1f, 0.28f, 0.05f), 1.2f); break;
-                case SpellType.IceShard: SpawnProjectile(origin, direction, 22f, new Color(0.35f, 0.8f, 1f), 0.8f); break;
-                case SpellType.StoneWall: SpawnBlock(point, new Vector3(5f, 3f, 0.8f), new Color(0.38f, 0.39f, 0.42f)); break;
-                case SpellType.Tornado: SpawnZone(point, new Vector3(2f, 4f, 2f), new Color(0.55f, 0.8f, 0.9f), 3f); break;
-                case SpellType.Lightning: SpawnLightning(origin, point); DamageInRadius(point, 3f, 35f); break;
-                case SpellType.IceFloor: SpawnBlock(point, new Vector3(5f, 0.12f, 5f), new Color(0.45f, 0.85f, 1f)); break;
-                case SpellType.WindBlast: PushInRadius(point, 5f, 18f); break;
-                case SpellType.Blink:
-                    Vector3 destination = transform.position + direction.normalized * blinkDistance;
-                    if (Physics.Raycast(destination + Vector3.up * 4f, Vector3.down, out RaycastHit ground, 8f)) destination.y = ground.point.y + 0.1f;
-                    transform.position = destination;
+                case SpellElement.Fire:
+                    SpawnField(point, SpellElement.Fire, 4.2f, 16f, 3.2f, GetTexture(SpellElement.Fire));
+                    break;
+                case SpellElement.Frost:
+                    SpawnField(point, SpellElement.Frost, 4.6f, 10f, 4f, GetTexture(SpellElement.Frost));
+                    break;
+                case SpellElement.Lightning:
+                    SpawnField(point, SpellElement.Lightning, 3.6f, 22f, 1.5f, GetTexture(SpellElement.Lightning));
+                    break;
+                case SpellElement.Wind:
+                    SpawnField(point, SpellElement.Wind, 5.2f, 8f, 3.4f, GetTexture(SpellElement.Wind));
+                    break;
+                case SpellElement.Stone:
+                    SpawnStoneWall(point, direction);
                     break;
             }
             return true;
         }
 
-        private void SpawnProjectile(Vector3 origin, Vector3 direction, float damage, Color color, float scale)
+        public void Blink()
         {
-            GameObject projectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            projectile.name = "Magic Projectile";
-            projectile.transform.position = origin + direction * 1.2f;
-            projectile.transform.localScale = Vector3.one * scale;
-            Renderer projectileRenderer = projectile.GetComponent<Renderer>();
-            projectileRenderer.sharedMaterial = MagicMaterial(color, 2.8f);
-            TrailRenderer trail = projectile.AddComponent<TrailRenderer>();
-            trail.time = 0.22f;
-            trail.startWidth = scale * 0.55f;
-            trail.endWidth = 0.015f;
-            trail.material = MagicMaterial(color, 2f);
-            trail.startColor = color;
-            trail.endColor = new Color(color.r, color.g, color.b, 0f);
-            Light glow = projectile.AddComponent<Light>();
-            glow.color = color;
-            glow.intensity = 2.2f;
-            glow.range = 5f;
-            SphereCollider collider = projectile.GetComponent<SphereCollider>();
-            collider.isTrigger = true;
-            Rigidbody body = projectile.AddComponent<Rigidbody>();
+            Vector3 destination = transform.position + GetAimDirection() * blinkDistance;
+            if (Physics.Raycast(destination + Vector3.up * 4f, Vector3.down, out RaycastHit ground, 9f))
+                destination.y = ground.point.y;
+            CharacterController controller = GetComponent<CharacterController>();
+            if (controller != null) controller.enabled = false;
+            transform.position = destination;
+            if (controller != null) controller.enabled = true;
+            SpawnParticleBurst(transform.position, GetTexture(SpellElement.Wind), ElementColors[(int)SpellElement.Wind], 22, .45f);
+        }
+
+        private Vector3 GetCastOrigin()
+        {
+            if (castPoint != null) return castPoint.position + Vector3.up * 1.1f + transform.forward * .45f;
+            return transform.position + Vector3.up * 1.45f + transform.forward * .65f;
+        }
+
+        private Vector3 GetAimDirection()
+        {
+            if (aimCamera == null) aimCamera = Camera.main;
+            return aimCamera != null ? aimCamera.transform.forward.normalized : transform.forward;
+        }
+
+        private GameObject GetProjectileModel(SpellElement element)
+        {
+            int index = (int)element;
+            return projectileModels != null && index < projectileModels.Length ? projectileModels[index] : null;
+        }
+
+        private Texture2D GetTexture(SpellElement element)
+        {
+            int index = (int)element;
+            return particleTextures != null && index < particleTextures.Length ? particleTextures[index] : null;
+        }
+
+        private void SpawnProjectile(GameObject model, Texture2D texture, Vector3 origin, Vector3 direction, float damage, float speed, Color tint, float scale)
+        {
+            GameObject root = new GameObject("Spell projectile | " + SelectedElement);
+            root.transform.SetPositionAndRotation(origin + direction * 1.1f, Quaternion.LookRotation(direction));
+            SphereCollider hitbox = root.AddComponent<SphereCollider>();
+            hitbox.isTrigger = true;
+            hitbox.radius = .62f;
+            Rigidbody body = root.AddComponent<Rigidbody>();
             body.useGravity = false;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-            body.linearVelocity = direction.normalized * projectileSpeed;
-            MagicProjectile hitLogic = projectile.AddComponent<MagicProjectile>();
-            hitLogic.Initialize(damage, 5f);
-        }
+            body.linearVelocity = direction * speed;
 
-        private static void SpawnBlock(Vector3 point, Vector3 size, Color color)
-        {
-            GameObject block = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            block.name = "Temporary Spell Construct";
-            block.transform.position = point + Vector3.up * (size.y * 0.5f);
-            block.transform.localScale = size;
-            block.GetComponent<Renderer>().sharedMaterial = MagicMaterial(color, 1.1f);
-            Destroy(block, 8f);
-        }
-
-        private static void SpawnZone(Vector3 point, Vector3 size, Color color, float duration)
-        {
-            GameObject root = new GameObject("Arcane Vortex");
-            root.transform.position = point;
-            for (int i = 0; i < 5; i++)
+            if (model != null)
             {
-                GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                ring.name = "Vortex energy ring";
-                ring.transform.SetParent(root.transform, false);
-                ring.transform.localPosition = Vector3.up * (0.45f + i * 0.62f);
-                ring.transform.localScale = new Vector3(size.x * (1f + i * 0.12f), 0.035f, size.z * (1f + i * 0.12f));
-                ring.GetComponent<Renderer>().sharedMaterial = MagicMaterial(color, 2f);
-                Object.Destroy(ring.GetComponent<Collider>());
+                GameObject visual = Instantiate(model, root.transform, false);
+                visual.name = "Imported spell mesh";
+                visual.transform.localPosition = Vector3.zero;
+                visual.transform.localRotation = Quaternion.identity;
+                visual.transform.localScale = Vector3.one * scale;
             }
-            GameObject core = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            core.name = "Vortex core";
-            core.transform.SetParent(root.transform, false);
-            core.transform.localPosition = Vector3.up * (size.y * 0.5f);
-            core.transform.localScale = new Vector3(size.x * 0.35f, size.y * 0.5f, size.z * 0.35f);
-            core.GetComponent<Renderer>().sharedMaterial = MagicMaterial(new Color(0.08f, 0.25f, 0.42f), 1.3f);
-            Object.Destroy(core.GetComponent<Collider>());
-            root.AddComponent<MagicVortexMotion>();
-            Destroy(root, duration);
+
+            MagicProjectile projectile = root.AddComponent<MagicProjectile>();
+            projectile.Initialize(this, damage, SelectedElement, 5f);
+            if (texture != null) CreateParticleEmitter(root.transform, texture, tint, true, 42f, .28f, .42f);
         }
 
-        private static void SpawnLightning(Vector3 origin, Vector3 point)
+        private void SpawnStoneWall(Vector3 point, Vector3 direction)
         {
-            GameObject bolt = new GameObject("Lightning strike");
-            LineRenderer line = bolt.AddComponent<LineRenderer>();
-            line.positionCount = 7;
-            line.startWidth = 0.16f;
-            line.endWidth = 0.035f;
-            line.material = MagicMaterial(new Color(0.35f, 0.82f, 1f), 4f);
-            line.startColor = Color.white;
-            line.endColor = new Color(0.2f, 0.65f, 1f, 0.1f);
-            for (int i = 0; i < 7; i++)
+            if (stoneWallModel == null) return;
+            Vector3 place = point + Vector3.up * 1.45f;
+            GameObject wall = Instantiate(stoneWallModel, place, Quaternion.LookRotation(Vector3.Cross(Vector3.up, direction)));
+            wall.name = "Stone gauntlet | imported wall";
+            wall.transform.localScale = new Vector3(2.6f, 1.8f, 1.1f);
+            if (wall.GetComponentInChildren<Collider>() == null)
             {
-                float t = i / 6f;
-                Vector3 p = Vector3.Lerp(origin, point, t);
-                if (i > 0 && i < 6) p += new Vector3(Random.Range(-0.65f, 0.65f), Random.Range(-0.25f, 0.25f), Random.Range(-0.65f, 0.65f));
-                line.SetPosition(i, p);
+                BoxCollider collider = wall.AddComponent<BoxCollider>();
+                collider.size = new Vector3(2f, 2f, .8f);
             }
-            GameObject flash = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            flash.name = "Lightning impact flash";
-            flash.transform.position = point;
-            flash.transform.localScale = Vector3.one * 1.1f;
-            flash.GetComponent<Renderer>().sharedMaterial = MagicMaterial(new Color(0.35f, 0.82f, 1f), 4f);
-            Object.Destroy(flash.GetComponent<Collider>());
-            Light light = flash.AddComponent<Light>();
-            light.color = new Color(0.25f, 0.7f, 1f);
-            light.intensity = 4f;
-            light.range = 8f;
-            Destroy(bolt, 0.18f);
-            Destroy(flash, 0.22f);
+            Destroy(wall, 8f);
+            SpawnParticleBurst(place, GetTexture(SpellElement.Stone), ElementColors[(int)SpellElement.Stone], 26, .6f);
         }
 
-        private static Material MagicMaterial(Color color, float intensity)
+        private void SpawnField(Vector3 point, SpellElement element, float radius, float damage, float duration, Texture2D texture)
         {
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find("Standard");
+            GameObject field = new GameObject("Elemental field | " + element);
+            field.transform.position = point + Vector3.up * .15f;
+            SphereCollider trigger = field.AddComponent<SphereCollider>();
+            trigger.isTrigger = true;
+            trigger.radius = radius;
+            Rigidbody body = field.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
+            ElementalField fieldLogic = field.AddComponent<ElementalField>();
+            fieldLogic.Initialize(this, element, radius, damage, duration);
+            if (texture != null) CreateParticleEmitter(field.transform, texture, ElementColors[(int)element], true, 18f, .9f, radius * .55f);
+            Texture2D secondary = particleTextures != null && particleTextures.Length > 6 ? particleTextures[6] : texture;
+            if (secondary != null) CreateParticleEmitter(field.transform, secondary, ElementColors[(int)element], true, 8f, 1.2f, radius * .75f);
+            Destroy(field, duration);
+        }
+
+        internal void ReactFields(ElementalField first, ElementalField second, Vector3 point)
+        {
+            SpellElement a = first.Element;
+            SpellElement b = second.Element;
+            Texture2D texture = particleTextures != null && particleTextures.Length > 3 ? particleTextures[3] : GetTexture(a);
+            Color tint = Color.white;
+            float damage = 38f;
+            string reaction = "Elemental reaction";
+
+            if ((a == SpellElement.Fire && b == SpellElement.Wind) || (b == SpellElement.Fire && a == SpellElement.Wind))
+            {
+                reaction = "Firestorm";
+                tint = ElementColors[(int)SpellElement.Fire];
+                texture = GetTexture(SpellElement.Fire);
+                damage = 44f;
+            }
+            else if ((a == SpellElement.Frost && b == SpellElement.Lightning) || (b == SpellElement.Frost && a == SpellElement.Lightning))
+            {
+                reaction = "Shatterstorm";
+                tint = new Color(.55f, .88f, 1f);
+                texture = particleTextures != null && particleTextures.Length > 4 ? particleTextures[4] : GetTexture(SpellElement.Frost);
+                damage = 42f;
+            }
+            else if ((a == SpellElement.Stone && b == SpellElement.Wind) || (b == SpellElement.Stone && a == SpellElement.Wind))
+            {
+                reaction = "Sandstorm";
+                tint = new Color(.82f, .69f, .45f);
+                texture = particleTextures != null && particleTextures.Length > 5 ? particleTextures[5] : GetTexture(SpellElement.Stone);
+                damage = 36f;
+            }
+            else if ((a == SpellElement.Fire && b == SpellElement.Frost) || (b == SpellElement.Fire && a == SpellElement.Frost))
+            {
+                reaction = "Steam Burst";
+                tint = new Color(.78f, .91f, 1f);
+                texture = particleTextures != null && particleTextures.Length > 5 ? particleTextures[5] : GetTexture(SpellElement.Frost);
+                damage = 32f;
+            }
+
+            Debug.Log("ARCANE RUSH reaction: " + reaction);
+            SpawnParticleBurst(point, texture, tint, 80, 2.1f);
+            DamageInRadius(point, 5.5f, damage, 8f);
+        }
+
+        internal void HandleProjectileImpact(Vector3 point, SpellElement element, float damage)
+        {
+            Texture2D texture = GetTexture(element);
+            SpawnParticleBurst(point, texture, ElementColors[(int)element], 32, .8f);
+            DamageInRadius(point, 2.1f, damage * .35f, 3f);
+        }
+
+        private void DamageInRadius(Vector3 point, float radius, float damage, float force)
+        {
+            foreach (Collider col in Physics.OverlapSphere(point, radius))
+            {
+                if (col.transform.IsChildOf(transform)) continue;
+                if (col.TryGetComponent(out TrainingDummy dummy))
+                {
+                    Vector3 push = (col.transform.position - point).normalized * force;
+                    dummy.ApplyDamage(damage, push);
+                }
+            }
+        }
+
+        private void PlayCastAnimation()
+        {
+            ThirdPersonMotor motor = GetComponent<ThirdPersonMotor>();
+            if (motor != null) motor.PlayCastAnimation();
+        }
+
+        private static void CreateParticleEmitter(Transform parent, Texture2D texture, Color tint, bool loop, float rate, float lifetime, float size)
+        {
+            GameObject effect = new GameObject("Imported particle texture effect");
+            effect.transform.SetParent(parent, false);
+            ParticleSystem system = effect.AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule main = system.main;
+            main.duration = loop ? 2f : .45f;
+            main.loop = loop;
+            main.startLifetime = lifetime;
+            main.startSpeed = loop ? 0.8f : 3.5f;
+            main.startSize = size;
+            main.startColor = tint;
+            main.maxParticles = 180;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+
+            ParticleSystem.EmissionModule emission = system.emission;
+            emission.rateOverTime = loop ? rate : 0f;
+            if (!loop) emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 18) });
+
+            ParticleSystem.ShapeModule shape = system.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = .28f;
+
+            ParticleSystemRenderer renderer = effect.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.material = CreateParticleMaterial(texture, tint);
+            system.Play();
+        }
+
+        private static void SpawnParticleBurst(Vector3 point, Texture2D texture, Color tint, short count, float size)
+        {
+            if (texture == null) return;
+            GameObject effect = new GameObject("Imported VFX burst");
+            effect.transform.position = point;
+            ParticleSystem system = effect.AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule main = system.main;
+            main.duration = .55f;
+            main.loop = false;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(.25f, .8f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(2f, 7f);
+            main.startSize = new ParticleSystem.MinMaxCurve(size * .45f, size);
+            main.startColor = tint;
+            main.maxParticles = Mathf.Max(40, count * 2);
+            ParticleSystem.EmissionModule emission = system.emission;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, count) });
+            ParticleSystem.ShapeModule shape = system.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = .35f;
+            ParticleSystemRenderer renderer = effect.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.material = CreateParticleMaterial(texture, tint);
+            system.Play();
+            Destroy(effect, 1.4f);
+        }
+
+        private static Material CreateParticleMaterial(Texture2D texture, Color tint)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (shader == null) shader = Shader.Find("Particles/Standard Unlit");
+            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
             Material material = new Material(shader);
-            material.color = color;
-            material.EnableKeyword("_EMISSION");
-            if (material.HasProperty("_EmissionColor")) material.SetColor("_EmissionColor", color * intensity);
+            material.mainTexture = texture;
+            material.color = tint;
             return material;
-        }
-
-        private static void DamageInRadius(Vector3 point, float radius, float damage)
-        {
-            foreach (Collider col in Physics.OverlapSphere(point, radius))
-                if (col.TryGetComponent(out TrainingDummy dummy)) dummy.ApplyDamage(damage, (col.transform.position - point).normalized * 5f);
-        }
-
-        private static void PushInRadius(Vector3 point, float radius, float force)
-        {
-            foreach (Collider col in Physics.OverlapSphere(point, radius))
-                if (col.attachedRigidbody != null) col.attachedRigidbody.AddExplosionForce(force, point, radius, 1f, ForceMode.Impulse);
-        }
-    }
-
-    public sealed class MagicVortexMotion : MonoBehaviour
-    {
-        private void Update()
-        {
-            transform.Rotate(Vector3.up, 110f * Time.deltaTime, Space.World);
-            for (int i = 0; i < transform.childCount; i++)
-            {
-                Transform ring = transform.GetChild(i);
-                ring.Rotate(Vector3.up, (i % 2 == 0 ? 1f : -1f) * (180f + i * 35f) * Time.deltaTime, Space.Self);
-            }
         }
     }
 
     public sealed class MagicProjectile : MonoBehaviour
     {
+        private SpellCaster owner;
         private float damage;
         private float lifetime;
-        public void Initialize(float amount, float seconds) { damage = amount; lifetime = seconds; }
-        private void Update() { lifetime -= Time.deltaTime; if (lifetime <= 0f) Destroy(gameObject); }
+        private SpellElement element;
+
+        public void Initialize(SpellCaster source, float amount, SpellElement type, float seconds)
+        {
+            owner = source;
+            damage = amount;
+            element = type;
+            lifetime = seconds;
+        }
+
+        private void Update()
+        {
+            lifetime -= Time.deltaTime;
+            if (lifetime <= 0f) Destroy(gameObject);
+        }
+
         private void OnTriggerEnter(Collider other)
         {
-            if (other.TryGetComponent(out TrainingDummy dummy)) dummy.ApplyDamage(damage, GetComponent<Rigidbody>().linearVelocity.normalized * 4f);
+            if (owner != null && other.transform.IsChildOf(owner.transform)) return;
+            if (other.TryGetComponent(out TrainingDummy dummy))
+                dummy.ApplyDamage(damage, GetComponent<Rigidbody>().linearVelocity.normalized * 5f);
+            if (owner != null) owner.HandleProjectileImpact(transform.position, element, damage);
             if (!other.isTrigger) Destroy(gameObject);
+        }
+    }
+
+    public sealed class ElementalField : MonoBehaviour
+    {
+        private SpellCaster owner;
+        private float damage;
+        private float lifetime;
+        public SpellElement Element { get; private set; }
+        private bool reacted;
+
+        public void Initialize(SpellCaster source, SpellElement element, float radius, float amount, float seconds)
+        {
+            owner = source;
+            Element = element;
+            damage = amount;
+            lifetime = seconds;
+        }
+
+        private void Update()
+        {
+            lifetime -= Time.deltaTime;
+            if (lifetime <= 0f) Destroy(gameObject);
+            if (owner != null && Element == SpellElement.Wind)
+            {
+                Collider[] hits = Physics.OverlapSphere(transform.position, 4f);
+                foreach (Collider hit in hits)
+                    if (hit.attachedRigidbody != null && !hit.transform.IsChildOf(owner.transform))
+                        hit.attachedRigidbody.AddForce((transform.position - hit.transform.position).normalized * 2.5f, ForceMode.Acceleration);
+            }
+        }
+
+        private void OnTriggerEnter(Collider other)
+        {
+            if (reacted || !other.TryGetComponent(out ElementalField field) || field == this || field.reacted) return;
+            if (GetInstanceID() > field.GetInstanceID()) return;
+            reacted = true;
+            field.reacted = true;
+            if (owner != null) owner.ReactFields(this, field, (transform.position + field.transform.position) * .5f);
+            Destroy(field.gameObject);
+            Destroy(gameObject);
         }
     }
 }
