@@ -79,6 +79,12 @@ namespace ArcaneRush
             networkManager.NetworkConfig.PlayerPrefab = playerPrefab;
         }
 
+        private void EnsureNetworkReady()
+        {
+            if (networkManager == null || transport == null || networkManager.NetworkConfig.PlayerPrefab == null)
+                throw new InvalidOperationException("Brak konfiguracji sieciowej gracza. Zainstaluj najnowszy build gry.");
+        }
+
         private async Task InitializeServices()
         {
             if (servicesReady) return;
@@ -108,6 +114,7 @@ namespace ArcaneRush
             try
             {
                 EnsureNetworkManager();
+                EnsureNetworkReady();
                 SetStatus("Łączenie z usługami multiplayer...");
                 await InitializeServices();
 
@@ -161,6 +168,7 @@ namespace ArcaneRush
             try
             {
                 EnsureNetworkManager();
+                EnsureNetworkReady();
                 SetStatus("Wyszukiwanie pokoju...");
                 await InitializeServices();
 
