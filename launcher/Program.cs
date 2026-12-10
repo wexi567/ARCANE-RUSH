@@ -119,7 +119,7 @@ internal sealed class LauncherForm : Form
                 status.Text = $"Dostępna aktualizacja launchera: {pendingLauncherVersion}";
                 detail.Text = "Launcher musi zostać zaktualizowany przed uruchomieniem gry.";
                 action.Text = "AKTUALIZUJ LAUNCHER";
-                action.Enabled = true;
+                SetBusy(false);
                 return;
             }
         }
