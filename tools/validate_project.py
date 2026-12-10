@@ -117,9 +117,24 @@ if version_path.is_file():
 launcher_path = ROOT / "launcher/Program.cs"
 if launcher_path.is_file():
     launcher_source = launcher_path.read_text(encoding="utf-8")
-    for marker in ("LauncherForm", "GameManifestUrl", "LauncherManifestUrl", "SafeExtract", "DownloadGame", "DownloadLauncher", "launcher_debug.log"):
+    for marker in ("LauncherForm", "GameManifestUrl", "SafeExtract", "DownloadGame", "launcher_debug.log"):
         if marker not in launcher_source:
             errors.append(f"Launcher is missing required behavior: {marker}")
+    for forbidden in ("LauncherManifestUrl", "DownloadLauncher", "AKTUALIZUJ LAUNCHER"):
+        if forbidden in launcher_source:
+            errors.append(f"Launcher must not auto-update itself during game releases: {forbidden}")
+
+camera_source = (ROOT / "Assets/Scripts/Player/OrbitCamera.cs").read_text(encoding="utf-8")
+camera_start = camera_source.split("private void Start()", 1)[1].split("private void Update()", 1)[0]
+camera_target = camera_source.split("public void SetTarget", 1)[1].split("private void Start()", 1)[0]
+if "LockCursor(true);" in camera_start:
+    errors.append("OrbitCamera must not lock the cursor on scene startup before gameplay begins")
+if "LockCursor(true);" not in camera_target:
+    errors.append("OrbitCamera must lock the cursor when the local gameplay target is attached")
+
+menu_source = (ROOT / "Assets/Scripts/UI/MainMenuController.cs").read_text(encoding="utf-8")
+if "private void LateUpdate()" not in menu_source or "Cursor.visible = true;" not in menu_source:
+    errors.append("Main menu must keep the cursor visible and unlocked for button interaction")
 
 updater_path = ROOT / "Assets/Scripts/Training/ArcaneRushUpdater.cs"
 if updater_path.is_file():
