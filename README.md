@@ -56,9 +56,17 @@ Download the latest ARCANE-RUSH-Launcher release asset, extract it to a writable
 
 The external launcher checks the latest release manifests, downloads the game or launcher packages, validates archive paths and installs updates. In-game display and audio preferences are stored locally and persist between sessions. Saves and Unity persistent data are stored outside the game installation directory.
 
-## Multiplayer direction
+## Multiplayer
 
-The intended online model is player-hosted sessions for up to 8 players (host-client), with Steam lobbies/invites and Steam Networking Sockets. There will be no dedicated-server fleet. Offline singleplayer must remain usable without Steam or an internet connection. Networking is not implemented yet.
+- Player-hosted matches for 2-8 players. The player who creates a room runs the authoritative game host on their own PC; Unity Relay only routes encrypted network traffic and avoids router port-forwarding.
+- In the main menu choose Multiplayer, then Create Room or Join Room. The host enters a room name, password and player limit. Friends join by entering the exact room name and password.
+- Lobby discovery checks the password verifier and exact game build version before connecting. Player movement is owner-authoritative and replicated; primary projectiles and secondary elemental fields are simulated by the host, with server-authoritative player damage and respawning.
+- Unity Netcode for GameObjects provides player replication. Unity Lobby handles room discovery and Unity Relay provides NAT traversal. No dedicated game-server fleet is used.
+- Offline singleplayer remains available without signing into Unity services.
+
+### One-time Unity Gaming Services setup
+
+Before online play can be used in a release build, link this Unity project to a Unity Cloud project in **Edit > Project Settings > Services** and enable **Authentication**, **Lobby**, and **Relay** in the Unity Dashboard. Players can then sign in anonymously; no player account creation UI is required. The host's PC runs the actual match simulation.
 
 ## Build and verification
 
