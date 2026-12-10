@@ -45,6 +45,13 @@ namespace ArcaneRush
             CreateUi();
         }
 
+        private void LateUpdate()
+        {
+            // Gameplay camera setup must never leave the menu with a locked or hidden cursor.
+            if (Cursor.lockState != CursorLockMode.None) Cursor.lockState = CursorLockMode.None;
+            if (!Cursor.visible) Cursor.visible = true;
+        }
+
         private void Update()
         {
             if (showcaseCharacter != null)
