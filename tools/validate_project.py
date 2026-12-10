@@ -117,12 +117,16 @@ if version_path.is_file():
 launcher_path = ROOT / "launcher/Program.cs"
 if launcher_path.is_file():
     launcher_source = launcher_path.read_text(encoding="utf-8")
-    for marker in ("LauncherForm", "GameManifestUrl", "SafeExtract", "DownloadGame", "launcher_debug.log"):
+    for marker in ("LauncherForm", "GameManifestUrl", "SafeExtract", "DownloadGame", "MoveDirectoryWithRetry", "GetProcessesByName", "launcher_debug.log"):
         if marker not in launcher_source:
             errors.append(f"Launcher is missing required behavior: {marker}")
     for forbidden in ("LauncherManifestUrl", "DownloadLauncher", "AKTUALIZUJ LAUNCHER"):
         if forbidden in launcher_source:
             errors.append(f"Launcher must not auto-update itself during game releases: {forbidden}")
+    if "Process.GetProcessesByName(Path.GetFileNameWithoutExtension(GameExecutable))" not in launcher_source:
+        errors.append("Launcher must detect a running game before replacing locked game files")
+    if "attempt <= 8" not in launcher_source or "Task.Delay(TimeSpan.FromMilliseconds(750))" not in launcher_source:
+        errors.append("Launcher must retry transient Windows file locks before failing an update")
 
 camera_source = (ROOT / "Assets/Scripts/Player/OrbitCamera.cs").read_text(encoding="utf-8")
 camera_start = camera_source.split("private void Start()", 1)[1].split("private void Update()", 1)[0]
