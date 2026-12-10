@@ -13,3 +13,7 @@ Source: https://quaternius.com/packs/medievalvillage.html
 License: CC0 1.0 Universal
 
 All listed assets are used under the creators' CC0 declarations. Original names and source links are retained.
+
+Fantasy Props MegaKit — Training Dummy
+Source: https://quaternius.com/packs/fantasypropsmegakit.html
+License: CC0 1.0 Universal
