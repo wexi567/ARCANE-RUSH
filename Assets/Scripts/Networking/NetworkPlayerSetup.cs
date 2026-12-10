@@ -1,5 +1,6 @@
 using Unity.Netcode;
 using UnityEngine;
+using System.Collections;
 
 namespace ArcaneRush
 {
@@ -27,17 +28,28 @@ namespace ArcaneRush
                 ? new Vector3(0f, 2f, -5f)
                 : new Vector3(((int)(OwnerClientId % 3) - 1) * 4f, 2f, 5f + ((int)(OwnerClientId / 3)) * 3f);
 
-            Camera camera = Camera.main;
-            if (camera != null)
-            {
-                OrbitCamera orbit = camera.GetComponent<OrbitCamera>();
-                if (orbit != null) orbit.SetTarget(transform);
-                SpellCaster spellCaster = GetComponent<SpellCaster>();
-                Transform castPoint = transform.Find("Spell cast point");
-                if (spellCaster != null) spellCaster.ConfigureAim(camera, castPoint != null ? castPoint : transform);
-            }
+            StartCoroutine(AttachLocalCamera());
 
             Debug.Log("ARCANE RUSH multiplayer: local player spawned. Client ID: " + OwnerClientId);
+        }
+
+        private IEnumerator AttachLocalCamera()
+        {
+            for (int attempt = 0; attempt < 120; attempt++)
+            {
+                Camera camera = Camera.main;
+                if (camera != null)
+                {
+                    OrbitCamera orbit = camera.GetComponent<OrbitCamera>();
+                    if (orbit != null) orbit.SetTarget(transform);
+                    SpellCaster spellCaster = GetComponent<SpellCaster>();
+                    Transform castPoint = transform.Find("Spell cast point");
+                    if (spellCaster != null) spellCaster.ConfigureAim(camera, castPoint != null ? castPoint : transform);
+                    yield break;
+                }
+                yield return null;
+            }
+            Debug.LogWarning("ARCANE RUSH multiplayer: main camera was not found for the local player.");
         }
     }
 }
