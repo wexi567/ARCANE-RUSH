@@ -48,6 +48,22 @@ if updater_path.is_file():
         if marker not in updater_source:
             errors.append(f"Updater is missing required behavior: {marker}")
 
+arena_builder = ROOT / "Assets/Editor/PrototypeArenaBuilder.cs"
+if arena_builder.is_file():
+    arena_source = arena_builder.read_text(encoding="utf-8")
+    for marker in ("BuildCentralLandmark", "BuildParkourCourse", "CreatePlayer", "CreateTrainingDummy", "BuildTorchesAndCrystals"):
+        if marker not in arena_source:
+            errors.append(f"Arena builder is missing visual feature: {marker}")
+    if "PrimitiveType.Octahedron" in arena_source:
+        errors.append("Arena builder uses an unsupported Unity primitive type")
+
+spell_path = ROOT / "Assets/Scripts/Magic/SpellCaster.cs"
+if spell_path.is_file():
+    spell_source = spell_path.read_text(encoding="utf-8")
+    for marker in ("TrailRenderer", "SpawnLightning", "MagicVortexMotion", "MagicMaterial"):
+        if marker not in spell_source:
+            errors.append(f"Spell visuals are missing: {marker}")
+
 for path in (ROOT / "Assets").rglob("*.cs") if (ROOT / "Assets").exists() else []:
     source = path.read_text(encoding="utf-8")
     if not source.strip():
