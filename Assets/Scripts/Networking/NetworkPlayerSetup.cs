@@ -25,7 +25,7 @@ namespace ArcaneRush
 
             transform.position = OwnerClientId == NetworkManager.ServerClientId
                 ? new Vector3(0f, 2f, -5f)
-                : new Vector3((OwnerClientId % 3 - 1) * 4f, 2f, 5f + (OwnerClientId / 3) * 3f);
+                : new Vector3(((int)(OwnerClientId % 3) - 1) * 4f, 2f, 5f + ((int)(OwnerClientId / 3)) * 3f);
 
             Camera camera = Camera.main;
             if (camera != null)
