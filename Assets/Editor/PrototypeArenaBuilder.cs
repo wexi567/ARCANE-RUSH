@@ -60,7 +60,10 @@ public static class PrototypeArenaBuilder
         // Quaternius path-square is a ready-made modular ground mesh; it is tiled, not replaced with a generated plane.
         for (int x = -3; x <= 3; x++)
         for (int z = -3; z <= 3; z++)
-            Spawn(Village + "path-square.glb", "Imported stone path tile", new Vector3(x * 6f, 0f, z * 6f), Vector3.one * 12f, 0f, true);
+        {
+            GameObject tile = Spawn(Village + "path-square.glb", "Imported stone path tile", new Vector3(x * 6f, 0f, z * 6f), Vector3.one * 12f, 0f);
+            AddFloorSupportColliders(tile);
+        }
     }
 
     private static void BuildFortress()
@@ -296,6 +299,28 @@ public static class PrototypeArenaBuilder
         instance.transform.localScale = scale;
         if (collidable) AddImportedMeshColliders(instance);
         return instance;
+    }
+
+    private static void AddFloorSupportColliders(GameObject tile)
+    {
+        if (tile == null) return;
+        int colliderCount = 0;
+        foreach (MeshFilter filter in tile.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (filter.sharedMesh == null) continue;
+            BoxCollider collider = filter.GetComponent<BoxCollider>();
+            if (collider == null) collider = filter.gameObject.AddComponent<BoxCollider>();
+            Bounds bounds = filter.sharedMesh.bounds;
+            collider.center = bounds.center;
+            collider.size = new Vector3(
+                Mathf.Max(bounds.size.x, .1f),
+                Mathf.Max(bounds.size.y, .08f),
+                Mathf.Max(bounds.size.z, .1f));
+            collider.isTrigger = false;
+            colliderCount++;
+        }
+        if (colliderCount == 0)
+            Debug.LogError("ARCANE RUSH: floor tile has no imported mesh to build a support collider: " + tile.name);
     }
 
     private static void AddImportedMeshColliders(GameObject instance)
