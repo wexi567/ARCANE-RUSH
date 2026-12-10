@@ -223,8 +223,8 @@ public static class PrototypeArenaBuilder
         SpellWheel wheel = player.GetComponent<SpellWheel>();
         if (wheel != null) wheel.ConfigureUiAssets(wheelPanel, wheelButton);
 
-        Sprite panelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/ThirdParty/KenneyUI/button_rectangle_border.png");
-        Sprite buttonSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/ThirdParty/KenneyUI/button_rectangle_depth_flat.png");
+        Sprite panelSprite = ReadyAssetImporter.LoadSprite("Assets/Art/ThirdParty/KenneyUI/button_rectangle_border.png");
+        Sprite buttonSprite = ReadyAssetImporter.LoadSprite("Assets/Art/ThirdParty/KenneyUI/button_rectangle_depth_flat.png");
         PauseMenu pause = player.GetComponent<PauseMenu>();
         if (pause != null) pause.ConfigureUiAssets(panelSprite, buttonSprite);
     }
