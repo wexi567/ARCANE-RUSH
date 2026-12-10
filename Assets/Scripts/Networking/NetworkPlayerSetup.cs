@@ -35,13 +35,13 @@ namespace ArcaneRush
 
         private IEnumerator AttachLocalCamera()
         {
-            for (int attempt = 0; attempt < 120; attempt++)
+            for (int attempt = 0; attempt < 600; attempt++)
             {
                 Camera camera = Camera.main;
-                if (camera != null)
+                OrbitCamera orbit = camera != null ? camera.GetComponent<OrbitCamera>() : null;
+                if (camera != null && orbit != null)
                 {
-                    OrbitCamera orbit = camera.GetComponent<OrbitCamera>();
-                    if (orbit != null) orbit.SetTarget(transform);
+                    orbit.SetTarget(transform);
                     SpellCaster spellCaster = GetComponent<SpellCaster>();
                     Transform castPoint = transform.Find("Spell cast point");
                     if (spellCaster != null) spellCaster.ConfigureAim(camera, castPoint != null ? castPoint : transform);
