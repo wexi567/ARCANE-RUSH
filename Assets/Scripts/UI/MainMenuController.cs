@@ -12,6 +12,7 @@ namespace ArcaneRush
         [SerializeField] private Transform showcaseCharacter;
         private GameObject mainPanel;
         private GameObject controlsPanel;
+        private GameObject settingsPanel;
 
         public void Configure(Sprite panel, Sprite button, Transform character)
         {
@@ -25,6 +26,7 @@ namespace ArcaneRush
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             Time.timeScale = 1f;
+            GameSettings.Apply();
             CreateUi();
         }
 
@@ -32,7 +34,7 @@ namespace ArcaneRush
         {
             if (showcaseCharacter != null)
                 showcaseCharacter.Rotate(Vector3.up, 12f * Time.deltaTime, Space.World);
-            if (Input.GetKeyDown(KeyCode.Escape) && controlsPanel != null && controlsPanel.activeSelf)
+            if (Input.GetKeyDown(KeyCode.Escape) && ((controlsPanel != null && controlsPanel.activeSelf) || (settingsPanel != null && settingsPanel.activeSelf)))
                 ShowMainPanel();
         }
 
@@ -57,9 +59,11 @@ namespace ArcaneRush
             mainPanel = CreateCard(canvas.transform, new Vector2(.24f, .5f), new Vector2(600, 720), "Main menu panel");
             AddText(mainPanel.transform, "ARCANE RUSH", 52, new Vector2(0, 255), new Vector2(520, 90), Color.white);
             AddText(mainPanel.transform, "ELEMENTAL COMBAT ARENA", 18, new Vector2(0, 195), new Vector2(500, 35), new Color(.42f, .78f, 1f));
-            AddButton(mainPanel.transform, "PLAY", new Vector2(0, 70), Play);
-            AddButton(mainPanel.transform, "CONTROLS", new Vector2(0, -20), ShowControls);
-            AddButton(mainPanel.transform, "QUIT", new Vector2(0, -110), Quit);
+            AddButton(mainPanel.transform, "PLAY", new Vector2(0, 105), Play);
+            AddButton(mainPanel.transform, "CONTROLS", new Vector2(0, 25), ShowControls);
+            AddButton(mainPanel.transform, "SETTINGS", new Vector2(0, -55), ShowSettings);
+            AddButton(mainPanel.transform, "QUIT", new Vector2(0, -135), Quit);
+            settingsPanel = SettingsPanelUI.Create(transform.Find("ARCANE RUSH | Main Menu UI"), panelSprite, buttonSprite, ShowMainPanel);
 
             controlsPanel = CreateCard(canvas.transform, new Vector2(.24f, .5f), new Vector2(600, 720), "Controls panel");
             AddText(controlsPanel.transform, "CONTROLS", 42, new Vector2(0, 255), new Vector2(520, 80), Color.white);
@@ -133,11 +137,20 @@ namespace ArcaneRush
         {
             mainPanel.SetActive(false);
             controlsPanel.SetActive(true);
+            if (settingsPanel != null) settingsPanel.SetActive(false);
+        }
+
+        private void ShowSettings()
+        {
+            mainPanel.SetActive(false);
+            controlsPanel.SetActive(false);
+            if (settingsPanel != null) settingsPanel.SetActive(true);
         }
 
         private void ShowMainPanel()
         {
             controlsPanel.SetActive(false);
+            if (settingsPanel != null) settingsPanel.SetActive(false);
             mainPanel.SetActive(true);
         }
 
