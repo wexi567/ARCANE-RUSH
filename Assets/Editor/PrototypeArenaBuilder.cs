@@ -31,6 +31,7 @@ public static class PrototypeArenaBuilder
         kenneyMaterial = CreateKenneyMaterial();
 
         CreateNetworkPlayerPrefab();
+        CreateFloorTilePrefab();
         BuildAssetBasedFloor();
         BuildFortress();
         BuildVillageSetDressing();
@@ -39,6 +40,7 @@ public static class PrototypeArenaBuilder
 
         GameObject player = CreatePlayer();
         new GameObject("Network Arena Startup").AddComponent<NetworkArenaStartup>();
+        new GameObject("Arena Runtime Bootstrap").AddComponent<ArenaRuntimeBootstrap>();
         CreateTrainingDummy(new Vector3(0f,0f,9f));
         CreateTrainingDummy(new Vector3(-7f,0f,4f));
         CreateTrainingDummy(new Vector3(7f,0f,4f));
@@ -56,6 +58,18 @@ public static class PrototypeArenaBuilder
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/PrototypeArena.unity");
         Selection.activeGameObject = player;
         Debug.Log("ARCANE RUSH: asset-based medieval arena generated. All visible environment and character meshes are imported assets.");
+    }
+
+    private static void CreateFloorTilePrefab()
+    {
+        Directory.CreateDirectory("Assets/Resources/Environment");
+        GameObject tile = Spawn(Village + "path-square.glb", "Stone floor tile prefab", Vector3.zero, Vector3.one, 0f);
+        if (tile == null) return;
+        AddFloorSupportColliders(tile);
+        PrefabUtility.SaveAsPrefabAsset(tile, "Assets/Resources/Environment/StoneFloorTile.prefab");
+        Object.DestroyImmediate(tile);
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
     }
 
     private static void BuildAssetBasedFloor()
@@ -343,7 +357,13 @@ public static class PrototypeArenaBuilder
             colliderCount++;
         }
         if (colliderCount == 0)
-            Debug.LogError("ARCANE RUSH: floor tile has no imported mesh to build a support collider: " + tile.name);
+        {
+            BoxCollider fallback = tile.GetComponent<BoxCollider>();
+            if (fallback == null) fallback = tile.AddComponent<BoxCollider>();
+            fallback.size = new Vector3(1f, .08f, 1f);
+            fallback.isTrigger = false;
+            Debug.LogWarning("ARCANE RUSH: using a fallback support collider for floor tile: " + tile.name);
+        }
     }
 
     private static void AddImportedMeshColliders(GameObject instance)
