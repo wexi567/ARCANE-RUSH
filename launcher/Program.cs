@@ -24,7 +24,6 @@ internal static class Program
 internal sealed class LauncherForm : Form
 {
     private const string GameManifestUrl = "https://github.com/wexi567/ARCANE-RUSH/releases/latest/download/version.json";
-    private const string LauncherManifestUrl = "https://github.com/wexi567/ARCANE-RUSH/releases/latest/download/launcher_version.json";
     private const string GameExecutable = "ARCANE RUSH.exe";
     private static readonly HttpClient Http = CreateHttpClient();
 
@@ -36,8 +35,6 @@ internal sealed class LauncherForm : Form
     private readonly ProgressBar progress = new();
     private readonly Button action = new();
     private string gameDownloadUrl = "";
-    private string launcherDownloadUrl = "";
-    private string pendingLauncherVersion = "";
     private string pendingGameVersion = "";
     private bool busy;
 
@@ -107,27 +104,7 @@ internal sealed class LauncherForm : Form
 
     private async Task CheckUpdates()
     {
-        SetBusy(true, "Sprawdzanie aktualizacji launchera...", "Łączenie z GitHub Releases.");
-        try
-        {
-            var manifest = await ReadManifest(LauncherManifestUrl);
-            var installed = ReadVersion(Path.Combine(root, "launcher_version.txt"), "0");
-            if (CompareVersions(manifest.version, installed) > 0)
-            {
-                pendingLauncherVersion = manifest.version;
-                launcherDownloadUrl = manifest.download_url;
-                status.Text = $"Dostępna aktualizacja launchera: {pendingLauncherVersion}";
-                detail.Text = "Launcher musi zostać zaktualizowany przed uruchomieniem gry.";
-                action.Text = "AKTUALIZUJ LAUNCHER";
-                SetBusy(false);
-                return;
-            }
-        }
-        catch (Exception ex)
-        {
-            detail.Text = "Nie udało się sprawdzić wersji launchera. Sprawdzam grę...";
-            Log(ex);
-        }
+        // Game releases never replace the launcher. Only game files are checked and updated.
         await CheckGame();
     }
 
@@ -189,7 +166,6 @@ internal sealed class LauncherForm : Form
         if (busy) return;
         if (action.Text == "GRAJ") { LaunchGame(); return; }
         if (action.Text == "SPRÓBUJ PONOWNIE") { await CheckUpdates(); return; }
-        if (action.Text == "AKTUALIZUJ LAUNCHER") { await DownloadLauncher(); return; }
         await DownloadGame();
     }
 
@@ -236,58 +212,6 @@ internal sealed class LauncherForm : Form
             TryDelete(temp);
             TryDelete(extracted);
             status.Text = "Aktualizacja nie powiodła się.";
-            detail.Text = ex.Message;
-            action.Text = "SPRÓBUJ PONOWNIE";
-            SetBusy(false);
-            Log(ex);
-        }
-    }
-
-    private async Task DownloadLauncher()
-    {
-        if (string.IsNullOrWhiteSpace(launcherDownloadUrl)) { await CheckUpdates(); return; }
-        SetBusy(true, "Pobieranie aktualizacji launchera...", "Przygotowywanie bezpiecznej podmiany plików.");
-        var temp = Path.Combine(Path.GetTempPath(), "ArcaneRushLauncherUpdate", Guid.NewGuid().ToString("N"));
-        var zip = Path.Combine(temp, "launcher.zip");
-        var extracted = Path.Combine(temp, "launcher");
-        try
-        {
-            Directory.CreateDirectory(temp);
-            await DownloadFile(launcherDownloadUrl, zip);
-            SafeExtract(zip, extracted);
-            if (!File.Exists(Path.Combine(extracted, "ARCANE RUSH Launcher.exe")))
-                throw new InvalidDataException("Archiwum nie zawiera pliku launchera.");
-
-            var script = Path.Combine(temp, "replace-launcher.ps1");
-            var launcherExe = Path.Combine(root, "ARCANE RUSH Launcher.exe");
-            var ps = $$"""
-                $ErrorActionPreference = 'Stop'
-                $pidToWait = {{Environment.ProcessId}}
-                while (Get-Process -Id $pidToWait -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 400 }
-                $source = '{{Ps(extracted)}}'
-                $target = '{{Ps(root)}}'
-                & robocopy $source $target /E /COPY:DAT /R:3 /W:1 /XF 'config.json' | Out-Null
-                if ($LASTEXITCODE -ge 8) { throw "Nie udało się skopiować plików launchera. Kod: $LASTEXITCODE" }
-                Start-Process -FilePath '{{Ps(launcherExe)}}' -ArgumentList '--auto-update-game'
-                Start-Sleep -Seconds 2
-                Remove-Item -LiteralPath '{{Ps(temp)}}' -Recurse -Force -ErrorAction SilentlyContinue
-                """;
-            await File.WriteAllTextAsync(script, ps);
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "powershell.exe",
-                Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{script}\"",
-                UseShellExecute = false,
-                CreateNoWindow = true
-            });
-            status.Text = "Restartowanie launchera...";
-            detail.Text = "Nowa wersja zostanie uruchomiona automatycznie.";
-            Close();
-        }
-        catch (Exception ex)
-        {
-            TryDelete(temp);
-            status.Text = "Aktualizacja launchera nie powiodła się.";
             detail.Text = ex.Message;
             action.Text = "SPRÓBUJ PONOWNIE";
             SetBusy(false);
