@@ -129,7 +129,7 @@ if updater_path.is_file():
 arena_builder = ROOT / "Assets/Editor/PrototypeArenaBuilder.cs"
 if arena_builder.is_file():
     arena_source = arena_builder.read_text(encoding="utf-8")
-    for marker in ("BuildAssetBasedFloor", "AddFloorSupportColliders", "CreateFloorTilePrefab", "EnsureImportedModel", "CountRenderers", "ForceSynchronousImport", "BuildFortress", "BuildVillageSetDressing", "BuildParkourRoutes", "CreatePlayer", "CreateNetworkPlayerPrefab", "CreateTrainingDummy", "ConfigurePlayer", "SpawnKenney"):
+    for marker in ("BuildAssetBasedFloor", "AddFloorSupportColliders", "CreateFloorTilePrefab", "EnsureImportedModel", "CountRenderers", "ForceSynchronousImport", "BuildFortress", "BuildVillageSetDressing", "BuildParkourRoutes", "BuildElementalShrines", "CreatePlayer", "CreateNetworkPlayerPrefab", "CreateTrainingDummy", "ConfigurePlayer", "SpawnKenney"):
         if marker not in arena_source:
             errors.append(f"Asset-based arena builder is missing: {marker}")
     if "GameObject.CreatePrimitive" in arena_source or "PrimitiveType." in arena_source:
