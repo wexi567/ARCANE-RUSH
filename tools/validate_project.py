@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Structural checks for ARCANE RUSH; this does not replace a Unity Editor build."""
+"""Structural checks for ARCANE RUSH; Unity CI remains the authoritative compile/build check."""
 
 from pathlib import Path
 import json
@@ -13,15 +13,48 @@ REQUIRED_FILES = [
     "ProjectSettings/ProjectVersion.txt",
     "Packages/manifest.json",
     "Assets/Editor/PrototypeArenaBuilder.cs",
+    "Assets/Editor/MainMenuBuilder.cs",
+    "Assets/Editor/ReadyAssetImporter.cs",
+    "Assets/Editor/ArcaneRushBuild.cs",
+    "Assets/Scenes/MainMenu.unity",
+    "Assets/Scenes/PrototypeArena.unity",
     "Assets/Art/ThirdParty/KenneyCastleKit/Models/tower-square-base.fbx",
-    "Assets/Art/ThirdParty/KenneyCastleKit/Models/siege-catapult.fbx",
-    "Assets/Art/ThirdParty/KenneyCastleKit/Models/tree-large.fbx",
+    "Assets/Art/ThirdParty/KenneyCastleKit/Models/wall.fbx",
     "Assets/Art/ThirdParty/KenneyCastleKit/Textures/colormap.png",
     "Assets/Art/ThirdParty/KenneyCastleKit/LICENSES/kenney-castle-kit-license.txt",
+    "Assets/Art/ThirdParty/Quaternius/UltimateAnimatedCharacter/wizard.glb",
+    "Assets/Art/ThirdParty/Quaternius/3DCardKitFantasy/1-fireball.glb",
+    "Assets/Art/ThirdParty/Quaternius/3DCardKitFantasy/20-element-fire.glb",
+    "Assets/Art/ThirdParty/Quaternius/3DCardKitFantasy/21-element-lightning.glb",
+    "Assets/Art/ThirdParty/Quaternius/3DCardKitFantasy/22-element-air.glb",
+    "Assets/Art/ThirdParty/Quaternius/3DCardKitFantasy/23-element-water.glb",
+    "Assets/Art/ThirdParty/Quaternius/3DCardKitFantasy/25-element-earth.glb",
+    "Assets/Art/ThirdParty/Quaternius/MedievalVillage/house-1.glb",
+    "Assets/Art/ThirdParty/Quaternius/MedievalVillage/inn.glb",
+    "Assets/Art/ThirdParty/Quaternius/MedievalVillage/bell-tower.glb",
+    "Assets/Art/ThirdParty/Quaternius/MedievalVillage/path-square.glb",
+    "Assets/Art/ThirdParty/Quaternius/MedievalVillage/path-straight.glb",
+    "Assets/Art/ThirdParty/Quaternius/FantasyProps/dummy.glb",
+    "Assets/Art/ThirdParty/Quaternius/LICENSE.txt",
+    "Assets/Art/ThirdParty/KenneyParticlePack/fire_01.png",
+    "Assets/Art/ThirdParty/KenneyParticlePack/magic_01.png",
+    "Assets/Art/ThirdParty/KenneyParticlePack/magic_02.png",
+    "Assets/Art/ThirdParty/KenneyParticlePack/twirl_01.png",
+    "Assets/Art/ThirdParty/KenneyParticlePack/circle_01.png",
+    "Assets/Art/ThirdParty/KenneyParticlePack/spark_01.png",
+    "Assets/Art/ThirdParty/KenneyParticlePack/smoke_01.png",
+    "Assets/Art/ThirdParty/KenneyParticlePack/slash_01.png",
+    "Assets/Art/ThirdParty/KenneyParticlePack/light_01.png",
+    "Assets/Art/ThirdParty/KenneyParticlePack/LICENSE.txt",
+    "Assets/Art/ThirdParty/KenneyUI/button_rectangle_border.png",
+    "Assets/Art/ThirdParty/KenneyUI/button_rectangle_depth_flat.png",
+    "Assets/Art/ThirdParty/KenneyUI/LICENSE.txt",
     "Assets/Scripts/Player/ThirdPersonMotor.cs",
     "Assets/Scripts/Player/OrbitCamera.cs",
     "Assets/Scripts/Magic/SpellCaster.cs",
     "Assets/Scripts/Magic/SpellWheel.cs",
+    "Assets/Scripts/UI/PauseMenu.cs",
+    "Assets/Scripts/UI/MainMenuController.cs",
     "Assets/Scripts/Training/TrainingDummy.cs",
     "Assets/Scripts/Training/ArcaneRushUpdater.cs",
     "launcher/Program.cs",
@@ -39,8 +72,11 @@ manifest_path = ROOT / "Packages/manifest.json"
 if manifest_path.is_file():
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        if not isinstance(manifest.get("dependencies"), dict):
+        dependencies = manifest.get("dependencies", {})
+        if not isinstance(dependencies, dict):
             errors.append("Packages/manifest.json must contain a dependencies object")
+        if dependencies.get("com.unity.cloud.gltfast") != "6.21.0":
+            errors.append("Unity glTFast 6.21.0 must be installed to import the ready-made GLB assets")
     except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         errors.append(f"Invalid package manifest: {exc}")
 
@@ -54,7 +90,7 @@ if project_path.is_file():
 version_path = ROOT / "ProjectSettings/ProjectVersion.txt"
 if version_path.is_file():
     version_text = version_path.read_text(encoding="utf-8")
-    if not re.search(r"^m_EditorVersion:\s*6000\.3\.\d+f\d+\s*$", version_text, re.MULTILINE):
+    if not re.search(r"^m_EditorVersion:\\s*6000\\.3\\.\\d+f\\d+\\s*$", version_text, re.MULTILINE):
         errors.append("ProjectVersion.txt does not declare a Unity 6.3 editor version")
 
 launcher_path = ROOT / "launcher/Program.cs"
@@ -73,18 +109,47 @@ if updater_path.is_file():
 arena_builder = ROOT / "Assets/Editor/PrototypeArenaBuilder.cs"
 if arena_builder.is_file():
     arena_source = arena_builder.read_text(encoding="utf-8")
-    for marker in ("BuildCentralLandmark", "BuildParkourCourse", "CreatePlayer", "CreateTrainingDummy", "BuildTorchesAndCrystals", "BuildImportedSetDressing", "SpawnKenney", "CreateKenneyMaterial"):
+    for marker in ("BuildAssetBasedFloor", "BuildFortress", "BuildVillageSetDressing", "BuildParkourRoutes", "CreatePlayer", "CreateTrainingDummy", "ConfigurePlayer", "SpawnKenney"):
         if marker not in arena_source:
-            errors.append(f"Arena builder is missing visual feature: {marker}")
-    if "PrimitiveType.Octahedron" in arena_source:
-        errors.append("Arena builder uses an unsupported Unity primitive type")
+            errors.append(f"Asset-based arena builder is missing: {marker}")
+    if "GameObject.CreatePrimitive" in arena_source or "PrimitiveType." in arena_source:
+        errors.append("Arena builder must use imported visible meshes, not Unity primitive geometry")
 
 spell_path = ROOT / "Assets/Scripts/Magic/SpellCaster.cs"
 if spell_path.is_file():
     spell_source = spell_path.read_text(encoding="utf-8")
-    for marker in ("TrailRenderer", "SpawnLightning", "MagicVortexMotion", "MagicMaterial"):
+    for marker in ("ConfigureReadyAssets", "SpawnProjectile", "SpawnStoneWall", "CreateParticleEmitter", "ReactFields", "Firestorm", "Shatterstorm", "Sandstorm", "Steam Burst"):
         if marker not in spell_source:
-            errors.append(f"Spell visuals are missing: {marker}")
+            errors.append(f"Elemental spell system is missing: {marker}")
+    if "GameObject.CreatePrimitive" in spell_source or "PrimitiveType." in spell_source:
+        errors.append("Spell visuals must use imported meshes and particle textures, not Unity primitive geometry")
+
+wheel_path = ROOT / "Assets/Scripts/Magic/SpellWheel.cs"
+if wheel_path.is_file():
+    wheel_source = wheel_path.read_text(encoding="utf-8")
+    for marker in ("SpellElement", "KeyCode.Q", "MouseButtonDown(0)", "MouseButtonDown(1)", "ConfigureUiAssets"):
+        if marker not in wheel_source:
+            errors.append(f"Elemental gauntlet selector is missing: {marker}")
+
+pause_path = ROOT / "Assets/Scripts/UI/PauseMenu.cs"
+if pause_path.is_file():
+    pause_source = pause_path.read_text(encoding="utf-8")
+    for marker in ("KeyCode.Escape", "SetPaused", "ReturnToMenu", "CONTROLS", "QUIT GAME"):
+        if marker not in pause_source:
+            errors.append(f"Pause menu is missing: {marker}")
+
+menu_path = ROOT / "Assets/Scripts/UI/MainMenuController.cs"
+if menu_path.is_file():
+    menu_source = menu_path.read_text(encoding="utf-8")
+    for marker in ("SceneManager.LoadScene", "PLAY", "CONTROLS", "QUIT"):
+        if marker not in menu_source:
+            errors.append(f"Main menu is missing: {marker}")
+
+build_path = ROOT / "Assets/Editor/ArcaneRushBuild.cs"
+if build_path.is_file():
+    build_source = build_path.read_text(encoding="utf-8")
+    if "MainMenuBuilder.CreateMenuForBuild()" not in build_source or "Assets/Scenes/MainMenu.unity" not in build_source:
+        errors.append("Windows build must generate and include the main menu scene")
 
 for path in (ROOT / "Assets").rglob("*.cs") if (ROOT / "Assets").exists() else []:
     source = path.read_text(encoding="utf-8")
@@ -103,4 +168,5 @@ if errors:
     sys.exit(1)
 
 print("ARCANE RUSH project structure validation passed.")
-print("Note: Unity Editor compilation and play-mode tests are not performed by this workflow.")
+print("Ready-made Quaternius/Kenney assets, GLB importer, elemental gauntlets and menus are present.")
+print("Note: Unity Editor compilation and play-mode tests are performed by the CI build, not this script.")
