@@ -60,7 +60,7 @@ public static class PrototypeArenaBuilder
         // Quaternius path-square is a ready-made modular ground mesh; it is tiled, not replaced with a generated plane.
         for (int x = -3; x <= 3; x++)
         for (int z = -3; z <= 3; z++)
-            Spawn(Village + "path-square.glb", "Imported stone path tile", new Vector3(x * 6f, 0f, z * 6f), Vector3.one * 12f, 0f);
+            Spawn(Village + "path-square.glb", "Imported stone path tile", new Vector3(x * 6f, 0f, z * 6f), Vector3.one * 12f, 0f, true);
     }
 
     private static void BuildFortress()
@@ -103,17 +103,17 @@ public static class PrototypeArenaBuilder
 
     private static void BuildVillageSetDressing()
     {
-        Spawn(Village + "house-1.glb", "Imported village house", new Vector3(-15f,0f,13f), Vector3.one * 2.5f, 20f);
-        Spawn(Village + "inn.glb", "Imported village inn", new Vector3(15f,0f,13f), Vector3.one * 2.25f, 160f);
-        Spawn(Village + "blacksmith.glb", "Imported blacksmith", new Vector3(-15f,0f,-14f), Vector3.one * 2.1f, -15f);
-        Spawn(Village + "bell-tower.glb", "Imported bell tower", new Vector3(15f,0f,-14f), Vector3.one * 2.15f, 25f);
-        Spawn(Village + "well.glb", "Imported village well", new Vector3(-5f,0f,1f), Vector3.one * 2.1f, 0f);
-        Spawn(Village + "bonfire-lit.glb", "Imported bonfire", new Vector3(5f,0f,1f), Vector3.one * 2.2f, 0f);
+        Spawn(Village + "house-1.glb", "Imported village house", new Vector3(-15f,0f,13f), Vector3.one * 2.5f, 20f, true);
+        Spawn(Village + "inn.glb", "Imported village inn", new Vector3(15f,0f,13f), Vector3.one * 2.25f, 160f, true);
+        Spawn(Village + "blacksmith.glb", "Imported blacksmith", new Vector3(-15f,0f,-14f), Vector3.one * 2.1f, -15f, true);
+        Spawn(Village + "bell-tower.glb", "Imported bell tower", new Vector3(15f,0f,-14f), Vector3.one * 2.15f, 25f, true);
+        Spawn(Village + "well.glb", "Imported village well", new Vector3(-5f,0f,1f), Vector3.one * 2.1f, 0f, true);
+        Spawn(Village + "bonfire-lit.glb", "Imported bonfire", new Vector3(5f,0f,1f), Vector3.one * 2.2f, 0f, true);
 
-        Spawn(Village + "rock-1.glb", "Imported rock formation", new Vector3(-18f,0f,1f), Vector3.one * 2.8f, 25f);
-        Spawn(Village + "rock-2.glb", "Imported rock formation", new Vector3(18f,0f,1f), Vector3.one * 2.5f, -30f);
-        Spawn(Village + "rock-3.glb", "Imported rock formation", new Vector3(-12f,0f,-18f), Vector3.one * 2.2f, 12f);
-        Spawn(Village + "rock-1.glb", "Imported rock formation", new Vector3(12f,0f,-18f), Vector3.one * 2.2f, -12f);
+        Spawn(Village + "rock-1.glb", "Imported rock formation", new Vector3(-18f,0f,1f), Vector3.one * 2.8f, 25f, true);
+        Spawn(Village + "rock-2.glb", "Imported rock formation", new Vector3(18f,0f,1f), Vector3.one * 2.5f, -30f, true);
+        Spawn(Village + "rock-3.glb", "Imported rock formation", new Vector3(-12f,0f,-18f), Vector3.one * 2.2f, 12f, true);
+        Spawn(Village + "rock-1.glb", "Imported rock formation", new Vector3(12f,0f,-18f), Vector3.one * 2.2f, -12f, true);
 
         SpawnKenney("tree-large", new Vector3(-19f,0f,-10f), Vector3.one * 2.1f, 12f);
         SpawnKenney("tree-large", new Vector3(19f,0f,10f), Vector3.one * 2.1f, -18f);
@@ -136,23 +136,23 @@ public static class PrototypeArenaBuilder
         };
 
         foreach (Vector3 p in west)
-            Spawn(Village + "path-square.glb", "Parkour | imported raised path", p, Vector3.one * 5.2f, 0f);
+            Spawn(Village + "path-square.glb", "Parkour | imported raised path", p, Vector3.one * 5.2f, 0f, true);
         foreach (Vector3 p in east)
             Spawn(Village + "path-square.glb", "Parkour | imported raised path", p, Vector3.one * 5.2f, 0f);
 
         SpawnKenney("bridge-straight", new Vector3(-17f,1.35f,0f), new Vector3(2.2f,2.2f,3.8f), 0f);
         SpawnKenney("bridge-straight", new Vector3(17f,1.35f,0f), new Vector3(2.2f,2.2f,3.8f), 0f);
-        Spawn(Village + "path-straight.glb", "Parkour | imported stair approach", new Vector3(-13f,1f,-8f), Vector3.one * 5f, 0f);
-        Spawn(Village + "path-straight.glb", "Parkour | imported stair approach", new Vector3(13f,1f,8f), Vector3.one * 5f, 180f);
+        Spawn(Village + "path-straight.glb", "Parkour | imported stair approach", new Vector3(-13f,1f,-8f), Vector3.one * 5f, 0f, true);
+        Spawn(Village + "path-straight.glb", "Parkour | imported stair approach", new Vector3(13f,1f,8f), Vector3.one * 5f, 180f, true);
     }
 
     private static void BuildArcaneLandmarks()
     {
-        Spawn(Elements + "20-element-fire.glb", "Imported fire elemental focus", new Vector3(0f,1.2f,0f), Vector3.one * 1.35f, 0f);
-        Spawn(Elements + "21-element-lightning.glb", "Imported lightning elemental focus", new Vector3(-6f,.9f,-5f), Vector3.one * .8f, 0f);
-        Spawn(Elements + "22-element-air.glb", "Imported air elemental focus", new Vector3(6f,.9f,-5f), Vector3.one * .8f, 0f);
-        Spawn(Elements + "23-element-water.glb", "Imported water elemental focus", new Vector3(-6f,.9f,5f), Vector3.one * .8f, 0f);
-        Spawn(Elements + "25-element-earth.glb", "Imported earth elemental focus", new Vector3(6f,.9f,5f), Vector3.one * .8f, 0f);
+        Spawn(Elements + "20-element-fire.glb", "Imported fire elemental focus", new Vector3(0f,1.2f,0f), Vector3.one * 1.35f, 0f, true);
+        Spawn(Elements + "21-element-lightning.glb", "Imported lightning elemental focus", new Vector3(-6f,.9f,-5f), Vector3.one * .8f, 0f, true);
+        Spawn(Elements + "22-element-air.glb", "Imported air elemental focus", new Vector3(6f,.9f,-5f), Vector3.one * .8f, 0f, true);
+        Spawn(Elements + "23-element-water.glb", "Imported water elemental focus", new Vector3(-6f,.9f,5f), Vector3.one * .8f, 0f, true);
+        Spawn(Elements + "25-element-earth.glb", "Imported earth elemental focus", new Vector3(6f,.9f,5f), Vector3.one * .8f, 0f, true);
     }
 
     private static GameObject CreatePlayer()
@@ -281,7 +281,7 @@ public static class PrototypeArenaBuilder
         fill.transform.rotation = Quaternion.Euler(18f,145f,0f);
     }
 
-    private static GameObject Spawn(string path, string name, Vector3 position, Vector3 scale, float yaw)
+    private static GameObject Spawn(string path, string name, Vector3 position, Vector3 scale, float yaw, bool collidable = false)
     {
         GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(path);
         if (source == null)
@@ -294,7 +294,18 @@ public static class PrototypeArenaBuilder
         instance.transform.position = position;
         instance.transform.rotation = Quaternion.Euler(0f,yaw,0f);
         instance.transform.localScale = scale;
+        if (collidable) AddImportedMeshColliders(instance);
         return instance;
+    }
+
+    private static void AddImportedMeshColliders(GameObject instance)
+    {
+        foreach (MeshFilter filter in instance.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (filter.sharedMesh == null || filter.GetComponent<Collider>() != null) continue;
+            MeshCollider collider = filter.gameObject.AddComponent<MeshCollider>();
+            collider.sharedMesh = filter.sharedMesh;
+        }
     }
 
     private static Material CreateKenneyMaterial()
@@ -322,6 +333,7 @@ public static class PrototypeArenaBuilder
         instance.transform.position = position;
         instance.transform.rotation = Quaternion.Euler(0f,yaw,0f);
         instance.transform.localScale = scale;
+        AddImportedMeshColliders(instance);
         foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>(true))
         {
             Material[] materials = renderer.sharedMaterials;
