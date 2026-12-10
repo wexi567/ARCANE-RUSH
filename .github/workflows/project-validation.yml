@@ -59,6 +59,7 @@ jobs:
           buildMethod: ArcaneRushBuild.BuildWindows
           buildsPath: BuildOutput
           buildName: ARCANE RUSH
+          versioning: None
 
       - name: Package Windows build
         run: |
