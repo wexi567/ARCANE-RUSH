@@ -63,7 +63,7 @@ namespace ArcaneRush
             AddButton(mainPanel.transform, "CONTROLS", new Vector2(0, 25), ShowControls);
             AddButton(mainPanel.transform, "SETTINGS", new Vector2(0, -55), ShowSettings);
             AddButton(mainPanel.transform, "QUIT", new Vector2(0, -135), Quit);
-            settingsPanel = SettingsPanelUI.Create(transform.Find("ARCANE RUSH | Main Menu UI"), panelSprite, buttonSprite, ShowMainPanel);
+            settingsPanel = SettingsPanelUI.Create(canvas.transform, panelSprite, buttonSprite, ShowMainPanel);
 
             controlsPanel = CreateCard(canvas.transform, new Vector2(.24f, .5f), new Vector2(600, 720), "Controls panel");
             AddText(controlsPanel.transform, "CONTROLS", 42, new Vector2(0, 255), new Vector2(520, 80), Color.white);
