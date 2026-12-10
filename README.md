@@ -1,31 +1,38 @@
 # ARCANE RUSH
 
-A low-poly third-person magic arena + parkour game prototype built with Unity 6 LTS and C#.
+A low-poly third-person magic arena and parkour game prototype built with Unity 6 LTS and C#.
 
-## Current prototype scope
+## Current prototype
 
-- Third-person CharacterController movement: sprint, jump, double jump, air control, and roll.
+- Third-person movement: sprint, jump, double jump, air control and roll.
 - Orbit camera controlled by the mouse.
-- Hold `Q` to open the spell selector; use the mouse wheel to choose a spell; release `Q` to cast.
-- Initial spell implementations: Fireball, Stone Wall, Tornado, Lightning, Ice Shard, Ice Floor, Wind Blast, and Blink.
-- Training dummy with health and hit feedback.
-- In-game Windows updater connected to GitHub Releases. It checks for a newer prototype, downloads the release ZIP, closes the game, replaces the installed files, and starts the updated build.
-- Procedurally generated low-poly fantasy arena: fortified perimeter, corner towers, arches, rune floor, central obelisk, glowing crystals, torches and raised parkour routes.\n- Detailed low-poly mage character model with robe, armor, hood, glowing eyes, chest rune and staff.\n- Reinforced wooden training targets with visible hit core and armor details.\n- Improved spell presentation: emissive projectile materials, light sources, projectile trails, animated vortex rings and lightning strikes.
+- Hold Q to open the spell selector; use the mouse wheel to choose a spell; release Q to cast.
+- Initial spells: Fireball, Stone Wall, Tornado, Lightning, Ice Shard, Ice Floor, Wind Blast and Blink.
+- Training dummies with health and hit feedback.
+- Low-poly fantasy arena with fortress walls, towers, arches, rune floor, central obelisk, glowing crystals, torches and parkour routes.
+- Low-poly mage character and reinforced wooden training targets.
+- Emissive spell projectiles, trails, animated vortex rings and lightning effects.
 
 ## Requirements
 
-- Unity 6 LTS (6000.3 or newer recommended)
-- Windows 10/11
+- Windows 10/11, x64.
+- Unity 6 LTS (6000.3 or newer) for opening the project in the editor.
 
-## Getting started
+## Playing
 
-1. Clone this repository.
-2. Open the repository root in Unity Hub using a Unity 6 LTS editor.
-3. Wait for the project to import.
-4. Use `ARCANE RUSH > Create Prototype Arena` in the Unity menu.
-5. Open `Assets/Scenes/PrototypeArena.unity` and press Play.
+Download the latest ARCANE-RUSH-Launcher release asset, extract it to a writable folder and run ARCANE RUSH Launcher.exe. The launcher installs the game on first run and then starts it. Do not run it from inside the ZIP archive.
 
-If Unity asks about the input backend, set **Active Input Handling** to **Both** or **Input Manager (Old)** in Project Settings > Player, then restart the editor.
+## Updating
+
+ARCANE RUSH uses a separate Windows launcher, following the same update architecture as Random RPG:
+
+1. The launcher checks launcher_version.json and version.json from the latest GitHub Release.
+2. It compares the installed launcher and game versions with the published manifests.
+3. It downloads the relevant ZIP package, validates archive paths and installs the files.
+4. If the launcher itself must be replaced, a PowerShell helper waits for the old process to exit, copies the new launcher and restarts it.
+5. The launcher starts the game only after the installed version is ready.
+
+Game saves and Unity persistent data are stored outside the game installation folder and are not overwritten by game updates. Keep the launcher folder writable by your Windows account.
 
 ## Controls
 
@@ -41,18 +48,10 @@ If Unity asks about the input backend, set **Active Input Handling** to **Both**
 | Release Q | Cast |
 | Esc | Release/lock cursor |
 
-## Updating the Windows build
-
-- The game checks the newest published GitHub release when it starts.
-- If a newer build exists, an update panel appears in the upper-right corner.
-- Choose **Pobierz i zainstaluj** to download and install it. The game closes during replacement and then starts again.
-- Keep the game folder writable by your Windows account. Do not run the game directly from inside the ZIP archive.
-- Updates are delivered through GitHub Releases; each Windows build is assigned its own `prototype-N` version.
-
 ## Multiplayer direction
 
 The intended online model is player-hosted sessions for up to 8 players (host-client), with Steam lobbies/invites and Steam Networking Sockets. There will be no dedicated-server fleet. Offline singleplayer must remain usable without Steam or an internet connection. Networking is not implemented yet.
 
-## Development status
+## Development
 
-This is an early playable prototype, not a finished game. Steam integration, authoritative multiplayer combat, final character animation, environment art polish, audio, game modes, and progression remain future work. The GitHub Actions workflow validates the project and builds/publishes the Windows prototype; Unity play-mode and in-game updater testing still need to be performed on a Windows PC.
+The public GitHub repository contains the Unity project and publishes Windows game and launcher packages through GitHub Actions. The release workflow validates the project, builds the Windows game, compiles a self-contained .NET launcher and publishes stable update manifests. Unity play-mode and end-to-end updater testing still need to be performed on a Windows PC.

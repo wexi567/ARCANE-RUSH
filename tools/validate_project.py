@@ -5,6 +5,7 @@ from pathlib import Path
 import json
 import re
 import sys
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED_FILES = [
@@ -18,6 +19,9 @@ REQUIRED_FILES = [
     "Assets/Scripts/Magic/SpellWheel.cs",
     "Assets/Scripts/Training/TrainingDummy.cs",
     "Assets/Scripts/Training/ArcaneRushUpdater.cs",
+    "launcher/Program.cs",
+    "launcher/ArcaneRush.Launcher.csproj",
+    ".github/workflows/project-validation.yml",
 ]
 
 errors = []
@@ -35,18 +39,31 @@ if manifest_path.is_file():
     except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         errors.append(f"Invalid package manifest: {exc}")
 
+project_path = ROOT / "launcher/ArcaneRush.Launcher.csproj"
+if project_path.is_file():
+    try:
+        ET.parse(project_path)
+    except ET.ParseError as exc:
+        errors.append(f"Invalid launcher project file: {exc}")
+
 version_path = ROOT / "ProjectSettings/ProjectVersion.txt"
 if version_path.is_file():
     version_text = version_path.read_text(encoding="utf-8")
     if not re.search(r"^m_EditorVersion:\s*6000\.3\.\d+f\d+\s*$", version_text, re.MULTILINE):
         errors.append("ProjectVersion.txt does not declare a Unity 6.3 editor version")
 
+launcher_path = ROOT / "launcher/Program.cs"
+if launcher_path.is_file():
+    launcher_source = launcher_path.read_text(encoding="utf-8")
+    for marker in ("LauncherForm", "GameManifestUrl", "LauncherManifestUrl", "SafeExtract", "DownloadGame", "DownloadLauncher", "launcher_debug.log"):
+        if marker not in launcher_source:
+            errors.append(f"Launcher is missing required behavior: {marker}")
+
 updater_path = ROOT / "Assets/Scripts/Training/ArcaneRushUpdater.cs"
 if updater_path.is_file():
     updater_source = updater_path.read_text(encoding="utf-8")
-    for marker in ("ReleasesApi", "DownloadHandlerFile", "Expand-Archive", "Application.Quit"):
-        if marker not in updater_source:
-            errors.append(f"Updater is missing required behavior: {marker}")
+    if "external ARCANE RUSH Launcher" not in updater_source:
+        errors.append("Unity updater compatibility component was not migrated to the external launcher")
 
 arena_builder = ROOT / "Assets/Editor/PrototypeArenaBuilder.cs"
 if arena_builder.is_file():

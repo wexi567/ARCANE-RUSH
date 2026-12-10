@@ -1,4 +1,4 @@
-name: ARCANE RUSH Windows build
+name: ARCANE RUSH Windows build and release
 
 on:
   push:
@@ -15,23 +15,19 @@ jobs:
     name: Validate project structure
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Validate Unity project files
+      - name: Validate project files
         run: python tools/validate_project.py
 
   build-windows:
-    name: Build Windows prototype
+    name: Build Windows game
     needs: validate
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v4
       - name: Free disk space for Unity
         run: |
           echo "Disk space before cleanup:"
@@ -40,13 +36,11 @@ jobs:
           timeout 45s docker system prune -af || true
           echo "Disk space after cleanup:"
           df -h /
-
       - name: Write build version
         run: |
           mkdir -p Assets/Resources
-          printf 'prototype-%s' "$GITHUB_RUN_NUMBER" > Assets/Resources/BuildVersion.txt
+          printf '%s' "$GITHUB_RUN_NUMBER" > Assets/Resources/BuildVersion.txt
           echo "Build version: $(cat Assets/Resources/BuildVersion.txt)"
-
       - name: Build ARCANE RUSH for Windows
         uses: game-ci/unity-builder@v4
         env:
@@ -60,21 +54,66 @@ jobs:
           buildsPath: BuildOutput
           buildName: ARCANE RUSH
           versioning: None
-
-      - name: Package Windows build
+      - name: Verify and package game
         run: |
           test -f "Build/Windows/ARCANE RUSH.exe"
+          mkdir -p release-input
           cd Build/Windows
-          zip -r "../../ARCANE-RUSH-Windows.zip" .
+          zip -r "../../release-input/ARCANE-RUSH-Game.zip" .
+          cd ../..
+      - name: Upload game package
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcane-rush-game
+          path: release-input/ARCANE-RUSH-Game.zip
+          if-no-files-found: error
+          retention-days: 3
 
-      - name: Publish Windows build release
-        if: github.event_name != 'pull_request'
+  publish-release:
+    name: Build launcher and publish release
+    needs: build-windows
+    if: github.event_name != 'pull_request'
+    runs-on: windows-latest
+    steps:
+      - name: Download Unity game package
+        uses: actions/download-artifact@v4
+        with:
+          name: arcane-rush-game
+          path: release-input
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build self-contained Windows launcher
+        shell: pwsh
+        run: |
+          dotnet publish launcher/ArcaneRush.Launcher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o LauncherPublish
+          if (!(Test-Path "LauncherPublish/ARCANE RUSH Launcher.exe")) { throw "Launcher EXE was not produced." }
+      - name: Package launcher and manifests
+        shell: pwsh
+        run: |
+          $version = "${{ github.run_number }}"
+          $tag = "v$version"
+          Set-Content -Path "LauncherPublish/launcher_version.txt" -Value $version -NoNewline -Encoding utf8
+          $gameZip = "ARCANE-RUSH-Game-$version.zip"
+          $launcherZip = "ARCANE-RUSH-Launcher-$version.zip"
+          Move-Item "release-input/ARCANE-RUSH-Game.zip" $gameZip
+          Compress-Archive -Path "LauncherPublish/*" -DestinationPath $launcherZip -Force
+          $gameUrl = "https://github.com/${{ github.repository }}/releases/download/$tag/$gameZip"
+          $launcherUrl = "https://github.com/${{ github.repository }}/releases/download/$tag/$launcherZip"
+          @{version=$version;download_url=$gameUrl} | ConvertTo-Json -Compress | Set-Content -Path version.json -Encoding utf8
+          @{version=$version;download_url=$launcherUrl} | ConvertTo-Json -Compress | Set-Content -Path launcher_version.json -Encoding utf8
+      - name: Publish stable update release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: prototype-${{ github.run_number }}
-          name: ARCANE RUSH Prototype ${{ github.run_number }}
-          prerelease: true
+          tag_name: v${{ github.run_number }}
+          name: ARCANE RUSH ${{ github.run_number }}
+          prerelease: false
           draft: false
-          files: ARCANE-RUSH-Windows.zip
+          make_latest: true
+          files: |
+            ARCANE-RUSH-Game-${{ github.run_number }}.zip
+            ARCANE-RUSH-Launcher-${{ github.run_number }}.zip
+            version.json
+            launcher_version.json
           fail_on_unmatched_files: true
-          make_latest: false
