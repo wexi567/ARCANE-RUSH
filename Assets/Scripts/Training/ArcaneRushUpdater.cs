@@ -57,20 +57,10 @@ namespace ArcaneRush
                     yield break;
                 }
 
-                ReleaseList releases;
-                try
-                {
-                    releases = JsonUtility.FromJson<ReleaseList>("{\"items\":" + request.downloadHandler.text + "}");
-                }
-                catch (Exception)
-                {
-                    status = "Nie udało się odczytać informacji o wersji.";
-                    yield break;
-                }
-
+                ReleaseList releases = ParseReleaseList(request.downloadHandler.text);
                 if (releases == null || releases.items == null || releases.items.Length == 0)
                 {
-                    status = "Brak opublikowanych aktualizacji.";
+                    status = "Nie znaleziono informacji o aktualizacjach.";
                     yield break;
                 }
 
@@ -107,6 +97,18 @@ namespace ArcaneRush
                 {
                     status = "Gra jest aktualna (" + Application.version + ").";
                 }
+            }
+        }
+
+        private static ReleaseList ParseReleaseList(string json)
+        {
+            try
+            {
+                return JsonUtility.FromJson<ReleaseList>("{\"items\":" + json + "}");
+            }
+            catch (Exception)
+            {
+                return null;
             }
         }
 
@@ -201,15 +203,17 @@ namespace ArcaneRush
                     WindowStyle = ProcessWindowStyle.Hidden
                 };
                 Process.Start(startInfo);
-                status = "Instalowanie aktualizacji. Gra uruchomi się ponownie.";
-                yield return new WaitForSeconds(1f);
-                Application.Quit();
             }
             catch (Exception exception)
             {
                 status = "Nie udało się uruchomić instalatora: " + exception.Message;
                 busy = false;
+                yield break;
             }
+
+            status = "Instalowanie aktualizacji. Gra uruchomi się ponownie.";
+            yield return new WaitForSeconds(1f);
+            Application.Quit();
         }
 
         private static string EscapePowerShell(string value)
