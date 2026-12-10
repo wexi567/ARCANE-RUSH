@@ -9,6 +9,7 @@ A low-poly third-person magic arena + parkour game prototype built with Unity 6 
 - Hold `Q` to open the spell selector; use the mouse wheel to choose a spell; release `Q` to cast.
 - Initial spell implementations: Fireball, Stone Wall, Tornado, Lightning, Ice Shard, Ice Floor, Wind Blast, and Blink.
 - Training dummy with health and hit feedback.
+- In-game Windows updater connected to GitHub Releases. It checks for a newer prototype, downloads the release ZIP, closes the game, replaces the installed files, and starts the updated build.
 - Editor menu to generate a basic test arena and player rig.
 
 ## Requirements
@@ -37,13 +38,21 @@ If Unity asks about the input backend, set **Active Input Handling** to **Both**
 | Mouse | Orbit camera |
 | Hold Q | Spell selector |
 | Mouse wheel (while Q is held) | Select spell |
-| Release Q | Cast selected spell |
+| Release Q | Cast |
 | Esc | Release/lock cursor |
+
+## Updating the Windows build
+
+- The game checks the newest published GitHub release when it starts.
+- If a newer build exists, an update panel appears in the upper-right corner.
+- Choose **Pobierz i zainstaluj** to download and install it. The game closes during replacement and then starts again.
+- Keep the game folder writable by your Windows account. Do not run the game directly from inside the ZIP archive.
+- Updates are delivered through GitHub Releases; each Windows build is assigned its own `prototype-N` version.
 
 ## Multiplayer direction
 
-The intended online model is player-hosted sessions for up to 8 players (host-client), with Steam lobbies/invites and Steam Networking Sockets. There will be no dedicated-server fleet. Offline singleplayer must remain usable without Steam or an internet connection. Networking is not implemented in this starter commit.
+The intended online model is player-hosted sessions for up to 8 players (host-client), with Steam lobbies/invites and Steam Networking Sockets. There will be no dedicated-server fleet. Offline singleplayer must remain usable without Steam or an internet connection. Networking is not implemented yet.
 
 ## Development status
 
-This is the first source-code foundation, not a finished game build. Steam integration, authoritative multiplayer combat, polished art/audio, game modes, progression, and automated Unity compilation/tests remain future work. Do not treat the repository as build-verified until it has been opened and tested in the target Unity editor.
+This is an early playable prototype, not a finished game. Steam integration, authoritative multiplayer combat, polished art/audio, game modes, and progression remain future work. The GitHub Actions workflow validates the project and builds/publishes the Windows prototype; Unity play-mode and in-game updater testing still need to be performed on a Windows PC.
