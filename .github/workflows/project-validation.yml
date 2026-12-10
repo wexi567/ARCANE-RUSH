@@ -32,12 +32,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Free disk space for Unity
+      - name: Free disk space for Unity when required
         run: |
           echo "Disk space before cleanup:"
           df -h /
-          timeout 150s sudo rm -rf /usr/local/lib/android /opt/ghc /usr/share/dotnet /usr/local/share/boost /usr/local/.ghcup /opt/hostedtoolcache/CodeQL || true
-          timeout 45s docker system prune -af || true
+          AVAILABLE_KB=$(df --output=avail / | tail -n 1 | tr -d ' ')
+          if [ "$AVAILABLE_KB" -lt 15000000 ]; then
+            echo "Less than 15 GB available; removing only large optional SDK directories."
+            timeout 90s sudo rm -rf /usr/local/lib/android /opt/ghc /usr/share/dotnet || true
+          else
+            echo "Enough free space; skipping destructive cleanup."
+          fi
           echo "Disk space after cleanup:"
           df -h /
       - name: Write build version
