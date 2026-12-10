@@ -24,5 +24,19 @@ public sealed class ReadyAssetImporter : AssetPostprocessor
             importer.textureCompression = TextureImporterCompression.Compressed;
         }
     }
+
+    public static Sprite LoadSprite(string path)
+    {
+        TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
+        if (importer != null && importer.textureType != TextureImporterType.Sprite)
+        {
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
+            importer.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+    }
 }
 #endif
