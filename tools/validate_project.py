@@ -17,6 +17,7 @@ REQUIRED_FILES = [
     "Assets/Scripts/Magic/SpellCaster.cs",
     "Assets/Scripts/Magic/SpellWheel.cs",
     "Assets/Scripts/Training/TrainingDummy.cs",
+    "Assets/Scripts/Training/ArcaneRushUpdater.cs",
 ]
 
 errors = []
@@ -37,8 +38,15 @@ if manifest_path.is_file():
 version_path = ROOT / "ProjectSettings/ProjectVersion.txt"
 if version_path.is_file():
     version_text = version_path.read_text(encoding="utf-8")
-    if not re.search(r"^m_EditorVersion:\s*6000\.3\.\d+f\d+\s*$", version_text, re.MULTILINE):
+    if not re.search(r"^m_EditorVersion:\\s*6000\\.3\\.\\d+f\\d+\\s*$", version_text, re.MULTILINE):
         errors.append("ProjectVersion.txt does not declare a Unity 6.3 editor version")
+
+updater_path = ROOT / "Assets/Scripts/Training/ArcaneRushUpdater.cs"
+if updater_path.is_file():
+    updater_source = updater_path.read_text(encoding="utf-8")
+    for marker in ("ReleasesApi", "DownloadHandlerFile", "Expand-Archive", "Application.Quit"):
+        if marker not in updater_source:
+            errors.append(f"Updater is missing required behavior: {marker}")
 
 for path in (ROOT / "Assets").rglob("*.cs") if (ROOT / "Assets").exists() else []:
     source = path.read_text(encoding="utf-8")
