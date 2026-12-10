@@ -1,5 +1,4 @@
 #if UNITY_EDITOR
-using System;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
@@ -9,9 +8,13 @@ public static class ArcaneRushBuild
 {
     public static void BuildWindows()
     {
-        string runNumber = Environment.GetEnvironmentVariable("GITHUB_RUN_NUMBER");
-        if (int.TryParse(runNumber, out int buildNumber) && buildNumber > 0)
-            PlayerSettings.bundleVersion = "prototype-" + buildNumber;
+        const string versionFile = "Assets/Resources/BuildVersion.txt";
+        if (File.Exists(versionFile))
+        {
+            string buildVersion = File.ReadAllText(versionFile).Trim();
+            if (buildVersion.StartsWith("prototype-"))
+                PlayerSettings.bundleVersion = buildVersion;
+        }
 
         Debug.Log("Building ARCANE RUSH version: " + PlayerSettings.bundleVersion);
         PrototypeArenaBuilder.CreateArenaForBuild();
