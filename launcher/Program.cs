@@ -186,18 +186,28 @@ internal sealed class LauncherForm : Form
             if (!File.Exists(Path.Combine(extracted, GameExecutable)))
                 throw new InvalidDataException($"Archiwum nie zawiera {GameExecutable}.");
             File.WriteAllText(Path.Combine(extracted, "version.txt"), pendingGameVersion);
+            var runningGames = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(GameExecutable));
+            if (runningGames.Length > 0)
+            {
+                var ids = string.Join(", ", runningGames.Select(p => p.Id));
+                foreach (var process in runningGames) process.Dispose();
+                throw new InvalidOperationException(
+                    $"Gra ARCANE RUSH nadal działa (PID: {ids}). Zamknij grę całkowicie i kliknij SPRÓBUJ PONOWNIE.");
+            }
+
             var backup = gameDirectory + ".previous";
             TryDelete(backup);
-            if (Directory.Exists(gameDirectory)) Directory.Move(gameDirectory, backup);
+            if (Directory.Exists(gameDirectory))
+                await MoveDirectoryWithRetry(gameDirectory, backup);
             try
             {
-                Directory.Move(extracted, gameDirectory);
+                await MoveDirectoryWithRetry(extracted, gameDirectory);
                 TryDelete(backup);
             }
             catch
             {
                 if (!Directory.Exists(gameDirectory) && Directory.Exists(backup))
-                    Directory.Move(backup, gameDirectory);
+                    await MoveDirectoryWithRetry(backup, gameDirectory);
                 throw;
             }
             TryDelete(temp);
@@ -241,6 +251,29 @@ internal sealed class LauncherForm : Form
             else detail.Text = $"Pobrano {received / 1024d / 1024d:0.0} MB";
             Application.DoEvents();
         }
+    }
+
+    private static async Task MoveDirectoryWithRetry(string source, string destination)
+    {
+        IOException? lastError = null;
+        for (var attempt = 1; attempt <= 8; attempt++)
+        {
+            try
+            {
+                Directory.Move(source, destination);
+                return;
+            }
+            catch (IOException ex)
+            {
+                lastError = ex;
+                Log(ex);
+                if (attempt < 8) await Task.Delay(TimeSpan.FromMilliseconds(750));
+            }
+        }
+
+        throw new IOException(
+            $"Windows blokuje pliki aktualizacji. Zamknij ARCANE RUSH i inne programy korzystające z folderu gry, a następnie ponów próbę. Szczegóły: {lastError?.Message}",
+            lastError);
     }
 
     private static void SafeExtract(string zipPath, string destination)
