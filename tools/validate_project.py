@@ -129,11 +129,18 @@ if updater_path.is_file():
 arena_builder = ROOT / "Assets/Editor/PrototypeArenaBuilder.cs"
 if arena_builder.is_file():
     arena_source = arena_builder.read_text(encoding="utf-8")
-    for marker in ("BuildAssetBasedFloor", "AddFloorSupportColliders", "CreateFloorTilePrefab", "BuildFortress", "BuildVillageSetDressing", "BuildParkourRoutes", "CreatePlayer", "CreateNetworkPlayerPrefab", "CreateTrainingDummy", "ConfigurePlayer", "SpawnKenney"):
+    for marker in ("BuildAssetBasedFloor", "AddFloorSupportColliders", "CreateFloorTilePrefab", "EnsureImportedModel", "CountRenderers", "ForceSynchronousImport", "BuildFortress", "BuildVillageSetDressing", "BuildParkourRoutes", "CreatePlayer", "CreateNetworkPlayerPrefab", "CreateTrainingDummy", "ConfigurePlayer", "SpawnKenney"):
         if marker not in arena_source:
             errors.append(f"Asset-based arena builder is missing: {marker}")
     if "GameObject.CreatePrimitive" in arena_source or "PrimitiveType." in arena_source:
         errors.append("Arena builder must use imported visible meshes, not Unity primitive geometry")
+
+floor_runtime_path = ROOT / "Assets/Scripts/Environment/ArenaRuntimeBootstrap.cs"
+if floor_runtime_path.is_file():
+    floor_runtime_source = floor_runtime_path.read_text(encoding="utf-8")
+    for marker in ("valid tiles", "tileCount != 49", "GetComponentsInChildren<Renderer>", "Resources.Load<GameObject>"):
+        if marker not in floor_runtime_source:
+            errors.append(f"Arena floor runtime validation is missing: {marker}")
 
 spell_path = ROOT / "Assets/Scripts/Magic/SpellCaster.cs"
 if spell_path.is_file():

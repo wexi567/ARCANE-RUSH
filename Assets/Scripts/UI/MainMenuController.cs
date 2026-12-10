@@ -185,6 +185,7 @@ namespace ArcaneRush
             text.alignment = TextAnchor.MiddleCenter;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.raycastTarget = false;
             return text;
         }
 
@@ -222,13 +223,35 @@ namespace ArcaneRush
 
         private void CreateRoom()
         {
-            int.TryParse(createMaxPlayersInput.text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int maxPlayers);
+            string roomName = createNameInput != null ? createNameInput.text.Trim() : string.Empty;
+            string password = createPasswordInput != null ? createPasswordInput.text : string.Empty;
+            int.TryParse(createMaxPlayersInput != null ? createMaxPlayersInput.text : string.Empty,
+                NumberStyles.Integer, CultureInfo.InvariantCulture, out int maxPlayers);
+
+            if (roomName.Length < 3 || roomName.Length > 32)
+            {
+                SetMultiplayerStatus("Nazwa pokoju musi mieć od 3 do 32 znaków.");
+                return;
+            }
+            if (password.Length < 4 || password.Length > 64)
+            {
+                SetMultiplayerStatus("Hasło musi mieć od 4 do 64 znaków.");
+                return;
+            }
             if (maxPlayers < 2 || maxPlayers > 8)
             {
                 SetMultiplayerStatus("Limit graczy musi wynosić od 2 do 8.");
                 return;
             }
-            multiplayer.CreateRoom(createNameInput.text, createPasswordInput.text, maxPlayers);
+            if (multiplayer == null)
+            {
+                multiplayer = ArcaneMultiplayerManager.EnsureExists();
+                multiplayer.StatusChanged += SetMultiplayerStatus;
+            }
+
+            Debug.Log("ARCANE RUSH UI: CREATE AND HOST clicked.");
+            SetMultiplayerStatus("Przyjęto żądanie. Przygotowywanie hosta...");
+            multiplayer.CreateRoom(roomName, password, maxPlayers);
         }
 
         private void JoinRoom()
@@ -270,6 +293,7 @@ namespace ArcaneRush
             text.alignment = TextAnchor.MiddleCenter;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.raycastTarget = false;
         }
 
         private void AddButton(Transform parent, string label, Vector2 position, UnityEngine.Events.UnityAction action)
@@ -291,7 +315,11 @@ namespace ArcaneRush
             colors.highlightedColor = new Color(.22f, .56f, .82f);
             colors.pressedColor = new Color(.06f, .18f, .32f);
             button.colors = colors;
-            button.onClick.AddListener(action);
+            button.onClick.AddListener(() =>
+            {
+                Debug.Log("ARCANE RUSH UI: button clicked: " + label);
+                action?.Invoke();
+            });
             AddText(buttonObject.transform, label, 22, Vector2.zero, new Vector2(410, 62), Color.white);
         }
 
