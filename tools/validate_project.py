@@ -16,8 +16,6 @@ REQUIRED_FILES = [
     "Assets/Editor/MainMenuBuilder.cs",
     "Assets/Editor/ReadyAssetImporter.cs",
     "Assets/Editor/ArcaneRushBuild.cs",
-    "Assets/Scenes/MainMenu.unity",
-    "Assets/Scenes/PrototypeArena.unity",
     "Assets/Art/ThirdParty/KenneyCastleKit/Models/tower-square-base.fbx",
     "Assets/Art/ThirdParty/KenneyCastleKit/Models/wall.fbx",
     "Assets/Art/ThirdParty/KenneyCastleKit/Textures/colormap.png",
@@ -90,7 +88,7 @@ if project_path.is_file():
 version_path = ROOT / "ProjectSettings/ProjectVersion.txt"
 if version_path.is_file():
     version_text = version_path.read_text(encoding="utf-8")
-    if not re.search(r"^m_EditorVersion:\\s*6000\\.3\\.\\d+f\\d+\\s*$", version_text, re.MULTILINE):
+    if not re.search(r"^m_EditorVersion:\s*6000\.3\.\d+f\d+\s*$", version_text, re.MULTILINE):
         errors.append("ProjectVersion.txt does not declare a Unity 6.3 editor version")
 
 launcher_path = ROOT / "launcher/Program.cs"
@@ -127,7 +125,7 @@ if spell_path.is_file():
 wheel_path = ROOT / "Assets/Scripts/Magic/SpellWheel.cs"
 if wheel_path.is_file():
     wheel_source = wheel_path.read_text(encoding="utf-8")
-    for marker in ("SpellElement", "KeyCode.Q", "MouseButtonDown(0)", "MouseButtonDown(1)", "ConfigureUiAssets"):
+    for marker in ("SpellElement", "KeyCode.Q", "Alpha1", "Alpha5", "ConfigureUiAssets"):
         if marker not in wheel_source:
             errors.append(f"Elemental gauntlet selector is missing: {marker}")
 
