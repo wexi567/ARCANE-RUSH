@@ -124,7 +124,7 @@ public static class PrototypeArenaBuilder
         Cube("Tower crown",p+Vector3.up*6.25f,new Vector3(5.8f,.55f,5.8f),trim);
         for(int x=-1;x<=1;x+=2) for(int z=-1;z<=1;z+=2)
             Cube("Tower merlon",p+new Vector3(x*1.7f,7f,z*1.7f),new Vector3(.9f,1.2f,.9f),stone);
-        GameObject crystal=Primitive(PrimitiveType.Octahedron,"Tower arcane crystal",p+Vector3.up*8f,new Vector3(1.05f,2f,1.05f),cyanGlow);
+        GameObject crystal=Primitive(PrimitiveType.Sphere,"Tower arcane crystal",p+Vector3.up*8f,new Vector3(1.05f,2f,1.05f),cyanGlow);
         crystal.transform.rotation=Quaternion.Euler(0,45,0);
         Light l=crystal.AddComponent<Light>(); l.color=new Color(.08f,.55f,1f); l.intensity=2.2f; l.range=9f;
     }
@@ -142,14 +142,14 @@ public static class PrototypeArenaBuilder
         Cube("Obelisk lower step",new Vector3(0,.78f,0),new Vector3(2.5f,.22f,2.5f),trim);
         GameObject obelisk=Primitive(PrimitiveType.Cube,"Floating rune obelisk",new Vector3(0,3.2f,0),new Vector3(1.05f,4.4f,1.05f),stone);
         obelisk.transform.rotation=Quaternion.Euler(0,45,0);
-        GameObject core=Primitive(PrimitiveType.Octahedron,"Obelisk heart",new Vector3(0,3.1f,0),new Vector3(1.05f,1.55f,1.05f),blueGlow);
+        GameObject core=Primitive(PrimitiveType.Sphere,"Obelisk heart",new Vector3(0,3.1f,0),new Vector3(1.05f,1.55f,1.05f),blueGlow);
         core.transform.rotation=Quaternion.Euler(0,22,0);
         Light light=core.AddComponent<Light>(); light.color=new Color(.04f,.3f,1f); light.intensity=3f; light.range=13f;
         for(int i=0;i<4;i++)
         {
             float a=i*Mathf.PI*.5f;
             Vector3 p=new Vector3(Mathf.Cos(a)*3.3f,1.6f,Mathf.Sin(a)*3.3f);
-            GameObject shard=Primitive(PrimitiveType.Octahedron,"Orbiting rune shard",p,new Vector3(.5f,1.25f,.5f),cyanGlow);
+            GameObject shard=Primitive(PrimitiveType.Sphere,"Orbiting rune shard",p,new Vector3(.5f,1.25f,.5f),cyanGlow);
             shard.transform.rotation=Quaternion.Euler(0,i*90f,35f);
         }
         // Four arches frame the centre from the cardinal directions.
@@ -207,7 +207,7 @@ public static class PrototypeArenaBuilder
         Vector3[] crystals={new Vector3(-4,0,-7),new Vector3(4,0,-7),new Vector3(-4,0,7),new Vector3(4,0,7)};
         foreach(Vector3 p in crystals)
         {
-            GameObject c=Primitive(PrimitiveType.Octahedron,"Ground arcane crystal",p+Vector3.up*.9f,new Vector3(.8f,1.8f,.8f),blueGlow);
+            GameObject c=Primitive(PrimitiveType.Sphere,"Ground arcane crystal",p+Vector3.up*.9f,new Vector3(.8f,1.8f,.8f),blueGlow);
             c.transform.rotation=Quaternion.Euler(0,25,12);
             Light l=c.AddComponent<Light>(); l.color=new Color(.04f,.35f,1f); l.intensity=1.5f; l.range=6f;
         }
@@ -244,7 +244,7 @@ public static class PrototypeArenaBuilder
         // Back-mounted rune and a short arcane staff.
         Part(visual,PrimitiveType.Cube,"Back rune",new Vector3(0,.2f,-.3f),new Vector3(.13f,.8f,.08f),blueGlow);
         Part(visual,PrimitiveType.Cylinder,"Staff",new Vector3(.72f,-.02f,.08f),new Vector3(.055f,.95f,.055f),wood);
-        Part(visual,PrimitiveType.Octahedron,"Staff crystal",new Vector3(.72f,.55f,.08f),new Vector3(.22f,.36f,.22f),cyanGlow);
+        Part(visual,PrimitiveType.Sphere,"Staff crystal",new Vector3(.72f,.55f,.08f),new Vector3(.22f,.36f,.22f),cyanGlow);
         return player;
     }
 
