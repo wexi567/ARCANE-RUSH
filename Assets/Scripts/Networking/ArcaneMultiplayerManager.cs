@@ -51,7 +51,20 @@ namespace ArcaneRush
             Instance = this;
             DontDestroyOnLoad(gameObject);
             Application.runInBackground = true;
-            EnsureNetworkManager();
+
+            networkManager = GetComponent<NetworkManager>();
+            transport = GetComponent<UnityTransport>();
+            if (networkManager != null)
+            {
+                if (networkManager.NetworkConfig.NetworkTransport == null && transport != null)
+                    networkManager.NetworkConfig.NetworkTransport = transport;
+                if (networkManager.NetworkConfig.PlayerPrefab == null)
+                    networkManager.NetworkConfig.PlayerPrefab = Resources.Load<GameObject>("NetworkWizard");
+            }
+            else
+            {
+                EnsureNetworkManager();
+            }
         }
 
         private void EnsureNetworkManager()
