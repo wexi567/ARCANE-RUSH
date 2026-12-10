@@ -52,6 +52,8 @@ REQUIRED_FILES = [
     "Assets/Scripts/Magic/SpellCaster.cs",
     "Assets/Scripts/Magic/SpellWheel.cs",
     "Assets/Scripts/UI/PauseMenu.cs",
+    "Assets/Scripts/UI/GameSettings.cs",
+    "Assets/Scripts/UI/SettingsPanelUI.cs",
     "Assets/Scripts/UI/MainMenuController.cs",
     "Assets/Scripts/Training/TrainingDummy.cs",
     "Assets/Scripts/Training/ArcaneRushUpdater.cs",
@@ -122,7 +124,7 @@ if arena_builder.is_file():
 spell_path = ROOT / "Assets/Scripts/Magic/SpellCaster.cs"
 if spell_path.is_file():
     spell_source = spell_path.read_text(encoding="utf-8")
-    for marker in ("ConfigureReadyAssets", "SpawnProjectile", "SpawnStoneWall", "CreateParticleEmitter", "ReactFields", "Firestorm", "Shatterstorm", "Sandstorm", "Steam Burst"):
+    for marker in ("ConfigureReadyAssets", "SpawnProjectile", "SpawnStoneWall", "CreateParticleEmitter", "ReactFields", "Firestorm", "Shatterstorm", "Sandstorm", "Steam Burst", "SecondaryElement", "Magma Burst", "Plasma Surge", "Blizzard", "Thunderstorm", "Crystal Shatter", "Seismic Charge"):
         if marker not in spell_source:
             errors.append(f"Elemental spell system is missing: {marker}")
     if "GameObject.CreatePrimitive" in spell_source or "PrimitiveType." in spell_source:
@@ -131,23 +133,38 @@ if spell_path.is_file():
 wheel_path = ROOT / "Assets/Scripts/Magic/SpellWheel.cs"
 if wheel_path.is_file():
     wheel_source = wheel_path.read_text(encoding="utf-8")
-    for marker in ("SpellElement", "KeyCode.Q", "Alpha1", "Alpha5", "ConfigureUiAssets"):
+    for marker in ("SpellElement", "KeyCode.Q", "KeyCode.LeftAlt", "KeyCode.F1", "KeyCode.F5", "CooldownLabel", "ConfigureUiAssets"):
         if marker not in wheel_source:
             errors.append(f"Elemental gauntlet selector is missing: {marker}")
 
 pause_path = ROOT / "Assets/Scripts/UI/PauseMenu.cs"
 if pause_path.is_file():
     pause_source = pause_path.read_text(encoding="utf-8")
-    for marker in ("KeyCode.Escape", "SetPaused", "ReturnToMenu", "CONTROLS", "QUIT GAME"):
+    for marker in ("KeyCode.Escape", "SetPaused", "ReturnToMenu", "ShowSettings", "SettingsPanelUI.Create", "CONTROLS", "QUIT GAME"):
         if marker not in pause_source:
             errors.append(f"Pause menu is missing: {marker}")
 
 menu_path = ROOT / "Assets/Scripts/UI/MainMenuController.cs"
 if menu_path.is_file():
     menu_source = menu_path.read_text(encoding="utf-8")
-    for marker in ("SceneManager.LoadScene", "PLAY", "CONTROLS", "QUIT"):
+    for marker in ("SceneManager.LoadScene", "PLAY", "CONTROLS", "SETTINGS", "SettingsPanelUI.Create", "QUIT"):
         if marker not in menu_source:
             errors.append(f"Main menu is missing: {marker}")
+
+
+settings_path = ROOT / "Assets/Scripts/UI/GameSettings.cs"
+if settings_path.is_file():
+    settings_source = settings_path.read_text(encoding="utf-8")
+    for marker in ("MasterVolume", "MouseSensitivity", "ToggleFullscreen", "CycleResolution", "PlayerPrefs"):
+        if marker not in settings_source:
+            errors.append(f"Game settings are missing: {marker}")
+
+settings_ui_path = ROOT / "Assets/Scripts/UI/SettingsPanelUI.cs"
+if settings_ui_path.is_file():
+    settings_ui_source = settings_ui_path.read_text(encoding="utf-8")
+    for marker in ("MASTER VOLUME", "MOUSE SENSITIVITY", "FULLSCREEN", "RESOLUTION", "GameSettings"):
+        if marker not in settings_ui_source:
+            errors.append(f"Settings panel is missing: {marker}")
 
 build_path = ROOT / "Assets/Editor/ArcaneRushBuild.cs"
 if build_path.is_file():
