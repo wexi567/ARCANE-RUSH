@@ -30,6 +30,7 @@ namespace ArcaneRush
             RestoreTargetRenderers();
             target = newTarget;
             CacheTargetRenderers();
+            LockCursor(true);
         }
 
         private void Start()
@@ -37,7 +38,6 @@ namespace ArcaneRush
             Vector3 angles = transform.eulerAngles;
             yaw = angles.y;
             pitch = angles.x;
-            LockCursor(true);
             CacheTargetRenderers();
         }
 
