@@ -8,7 +8,10 @@ using System.IO;
 
 public static class PrototypeArenaBuilder
 {
-    private static Material stone, darkStone, trim, metal, wood, cloth, blueGlow, cyanGlow, orangeGlow, floorMat, dummyWood, kenneyMaterial;
+    private const string Village = "Assets/Art/ThirdParty/Quaternius/MedievalVillage/";
+    private const string Elements = "Assets/Art/ThirdParty/Quaternius/3DCardKitFantasy/";
+    private const string WizardPath = "Assets/Art/ThirdParty/Quaternius/UltimateAnimatedCharacter/wizard.glb";
+    private const string Kenney = "Assets/Art/ThirdParty/KenneyCastleKit/Models/";
 
     [MenuItem("ARCANE RUSH/Create Prototype Arena")]
     public static void CreateArena()
@@ -17,379 +20,296 @@ public static class PrototypeArenaBuilder
         BuildArena();
     }
 
-    public static void CreateArenaForBuild() { BuildArena(); }
+    public static void CreateArenaForBuild() => BuildArena();
 
     private static void BuildArena()
     {
         Directory.CreateDirectory("Assets/Scenes");
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        stone = Mat(new Color(.27f,.32f,.38f));
-        darkStone = Mat(new Color(.105f,.14f,.19f));
-        trim = Mat(new Color(.43f,.51f,.59f), .12f);
-        metal = Mat(new Color(.12f,.2f,.27f), .65f);
-        wood = Mat(new Color(.22f,.105f,.055f));
-        dummyWood = Mat(new Color(.38f,.19f,.085f));
-        cloth = Mat(new Color(.035f,.12f,.23f));
-        blueGlow = Mat(new Color(.025f,.38f,.95f), 1.8f);
-        cyanGlow = Mat(new Color(.08f,.75f,1f), 2.2f);
-        orangeGlow = Mat(new Color(1f,.24f,.035f), 2f);
-        floorMat = Mat(new Color(.19f,.235f,.28f));
-        kenneyMaterial = CreateKenneyMaterial();
 
-        BuildArenaFloor();
-        BuildPerimeter();
-        BuildImportedSetDressing();
-        BuildCentralLandmark();
-        BuildParkourCourse();
-        BuildTorchesAndCrystals();
+        BuildAssetBasedFloor();
+        BuildFortress();
+        BuildVillageSetDressing();
+        BuildParkourRoutes();
+        BuildArcaneLandmarks();
 
         GameObject player = CreatePlayer();
-        CreateTrainingDummy(new Vector3(0f,0f,7f));
-        CreateTrainingDummy(new Vector3(-7f,0f,2f));
-        CreateTrainingDummy(new Vector3(7f,0f,2f));
-        CreateCamera(player.transform);
+        CreateTrainingDummy(new Vector3(0f,0f,9f));
+        CreateTrainingDummy(new Vector3(-7f,0f,4f));
+        CreateTrainingDummy(new Vector3(7f,0f,4f));
+        Camera camera = CreateCamera(player.transform);
+        ConfigurePlayer(player, camera);
         CreateLighting();
 
         RenderSettings.fog = true;
         RenderSettings.fogColor = new Color(.105f,.15f,.21f);
         RenderSettings.fogMode = FogMode.Exponential;
-        RenderSettings.fogDensity = .008f;
+        RenderSettings.fogDensity = .0065f;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(.28f,.34f,.43f);
+        RenderSettings.ambientLight = new Color(.3f,.37f,.47f);
+
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/PrototypeArena.unity");
         Selection.activeGameObject = player;
-        Debug.Log("ARCANE RUSH: detailed fantasy arena generated.");
+        Debug.Log("ARCANE RUSH: asset-based medieval arena generated. All visible environment and character meshes are imported assets.");
     }
 
-    private static void BuildArenaFloor()
+    private static void BuildAssetBasedFloor()
     {
-        GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-        ground.name = "Arena | Ancient stone floor";
-        ground.transform.localScale = new Vector3(5f,1f,5f);
-        ground.GetComponent<Renderer>().sharedMaterial = floorMat;
-        for (int i=-4;i<=4;i++)
-        {
-            Cube("Floor inlay X " + i, new Vector3(i*5f,.012f,0), new Vector3(.045f,.018f,48f), darkStone);
-            Cube("Floor inlay Z " + i, new Vector3(0,.013f,i*5f), new Vector3(48f,.018f,.045f), darkStone);
-        }
-        // Concentric magical seal in the arena's centre.
-        for (int i=0;i<3;i++)
-        {
-            GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            ring.name = "Ancient rune ring " + i;
-            ring.transform.position = new Vector3(0,.035f+i*.006f,0);
-            ring.transform.localScale = new Vector3(12f-i*1.5f,.018f,12f-i*1.5f);
-            ring.GetComponent<Renderer>().sharedMaterial = i==1 ? blueGlow : trim;
-            Object.DestroyImmediate(ring.GetComponent<Collider>());
-        }
-        for (int i=0;i<8;i++)
-        {
-            float a=i*Mathf.PI/4f;
-            Vector3 p=new Vector3(Mathf.Cos(a)*4.4f,.07f,Mathf.Sin(a)*4.4f);
-            Cube("Rune marker",p,new Vector3(.22f,.035f,1.1f),cyanGlow).transform.rotation=Quaternion.Euler(0,-i*45f,0);
-        }
+        // Quaternius path-square is a ready-made modular ground mesh; it is tiled, not replaced with a generated plane.
+        for (int x = -3; x <= 3; x++)
+        for (int z = -3; z <= 3; z++)
+            Spawn(Village + "path-square.glb", "Imported stone path tile", new Vector3(x * 6f, 0f, z * 6f), Vector3.one * 12f, 0f);
     }
 
-    private static void BuildPerimeter()
+    private static void BuildFortress()
     {
-        // Raised boundary and four monumental corner towers.
-        Cube("North fortress wall",new Vector3(0,2.1f,24f),new Vector3(50f,4.2f,1.2f),darkStone);
-        Cube("South fortress wall",new Vector3(0,2.1f,-24f),new Vector3(50f,4.2f,1.2f),darkStone);
-        Cube("East fortress wall",new Vector3(24f,2.1f,0),new Vector3(1.2f,4.2f,50f),darkStone);
-        Cube("West fortress wall",new Vector3(-24f,2.1f,0),new Vector3(1.2f,4.2f,50f),darkStone);
-        for(int x=-2;x<=2;x++)
+        Vector3[] corners =
         {
-            Cube("North wall cap",new Vector3(x*9f,4.35f,24f),new Vector3(5.5f,.45f,1.7f),stone);
-            Cube("South wall cap",new Vector3(x*9f,4.35f,-24f),new Vector3(5.5f,.45f,1.7f),stone);
-        }
-        for(int z=-2;z<=2;z++)
-        {
-            Cube("East wall cap",new Vector3(24f,4.35f,z*9f),new Vector3(1.7f,.45f,5.5f),stone);
-            Cube("West wall cap",new Vector3(-24f,4.35f,z*9f),new Vector3(1.7f,.45f,5.5f),stone);
-        }
-        Vector3[] corners={new Vector3(-21,0,-21),new Vector3(-21,0,21),new Vector3(21,0,-21),new Vector3(21,0,21)};
-        foreach(Vector3 p in corners) BuildTower(p);
-        // Repeated wall buttresses make the perimeter read as architecture.
-        for(int i=-2;i<=2;i++)
-        {
-            BuildButtress(new Vector3(i*9f,0,23.1f));
-            BuildButtress(new Vector3(i*9f,0,-23.1f));
-            BuildButtress(new Vector3(23.1f,0,i*9f));
-            BuildButtress(new Vector3(-23.1f,0,i*9f));
-        }
-    }
-
-    private static void BuildTower(Vector3 p)
-    {
-        Cube("Tower base",p+Vector3.up*1.1f,new Vector3(6f,2.2f,6f),stone);
-        Cube("Tower shaft",p+Vector3.up*4.1f,new Vector3(4.5f,4f,4.5f),darkStone);
-        Cube("Tower crown",p+Vector3.up*6.25f,new Vector3(5.8f,.55f,5.8f),trim);
-        for(int x=-1;x<=1;x+=2) for(int z=-1;z<=1;z+=2)
-            Cube("Tower merlon",p+new Vector3(x*1.7f,7f,z*1.7f),new Vector3(.9f,1.2f,.9f),stone);
-        GameObject crystal=Primitive(PrimitiveType.Sphere,"Tower arcane crystal",p+Vector3.up*8f,new Vector3(1.05f,2f,1.05f),cyanGlow);
-        crystal.transform.rotation=Quaternion.Euler(0,45,0);
-        Light l=crystal.AddComponent<Light>(); l.color=new Color(.08f,.55f,1f); l.intensity=2.2f; l.range=9f;
-    }
-
-    private static void BuildButtress(Vector3 p)
-    {
-        Cube("Wall buttress",p+Vector3.up*2f,new Vector3(1.25f,4f,1.5f),stone);
-        Cube("Buttress cap",p+Vector3.up*4.15f,new Vector3(1.8f,.35f,1.9f),trim);
-    }
-
-
-    private static Material CreateKenneyMaterial()
-    {
-        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-        if (shader == null) shader = Shader.Find("Standard");
-        Material material = new Material(shader);
-        Texture2D atlas = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyCastleKit/Textures/colormap.png");
-        if (atlas != null) material.mainTexture = atlas;
-        material.color = Color.white;
-        return material;
-    }
-
-    private static void BuildImportedSetDressing()
-    {
-        // Real modular meshes from Kenney's CC0 Castle Kit replace the primitive-only look.
-        Vector3[] towers = {
-            new Vector3(-20f,0f,-20f), new Vector3(-20f,0f,20f),
-            new Vector3(20f,0f,-20f), new Vector3(20f,0f,20f)
+            new Vector3(-21f,0f,-21f), new Vector3(-21f,0f,21f),
+            new Vector3(21f,0f,-21f), new Vector3(21f,0f,21f)
         };
-        foreach (Vector3 p in towers)
+
+        foreach (Vector3 p in corners)
         {
             SpawnKenney("tower-square-base", p, Vector3.one * 2.15f, 0f);
-            SpawnKenney("tower-square-mid", p + Vector3.up * 2.05f, Vector3.one * 2.15f, 0f);
-            SpawnKenney("tower-square-top-roof", p + Vector3.up * 4.1f, Vector3.one * 2.15f, 0f);
+            SpawnKenney("tower-square-mid", p + Vector3.up * 2.1f, Vector3.one * 2.15f, 0f);
+            SpawnKenney("tower-square-top-roof", p + Vector3.up * 4.2f, Vector3.one * 2.15f, 0f);
         }
 
-        SpawnKenney("wall-doorway", new Vector3(0f,0f,23.2f), Vector3.one * 2.2f, 0f);
-        SpawnKenney("gate", new Vector3(0f,0f,23.5f), Vector3.one * 2.2f, 0f);
-        SpawnKenney("bridge-straight", new Vector3(0f,0.1f,-18f), new Vector3(2.2f,2.2f,3.8f), 0f);
-        SpawnKenney("siege-catapult", new Vector3(-14f,0f,-17f), Vector3.one * 1.65f, 25f);
-        SpawnKenney("siege-trebuchet", new Vector3(14f,0f,-17f), Vector3.one * 1.45f, -25f);
-
-        SpawnKenney("flag-banner-long", new Vector3(-17f,0f,15f), Vector3.one * 2.3f, 0f);
-        SpawnKenney("flag-banner-long", new Vector3(17f,0f,15f), Vector3.one * 2.3f, 180f);
-        SpawnKenney("tree-large", new Vector3(-19f,0f,-11f), Vector3.one * 2.5f, 12f);
-        SpawnKenney("tree-large", new Vector3(19f,0f,11f), Vector3.one * 2.5f, -18f);
-        SpawnKenney("tree-small", new Vector3(18f,0f,-11f), Vector3.one * 2.2f, 35f);
-        SpawnKenney("tree-small", new Vector3(-18f,0f,11f), Vector3.one * 2.2f, -30f);
-        SpawnKenney("rocks-large", new Vector3(-18f,0f,2f), Vector3.one * 1.8f, 15f);
-        SpawnKenney("rocks-large", new Vector3(18f,0f,-2f), Vector3.one * 1.8f, -15f);
-        SpawnKenney("rocks-small", new Vector3(-12f,0f,-19f), Vector3.one * 1.7f, 0f);
-        SpawnKenney("rocks-small", new Vector3(12f,0f,-19f), Vector3.one * 1.7f, 0f);
-    }
-
-    private static void SpawnKenney(string assetName, Vector3 position, Vector3 scale, float yaw)
-    {
-        string path = "Assets/Art/ThirdParty/KenneyCastleKit/Models/" + assetName + ".fbx";
-        GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-        if (source == null)
+        for (int i = -2; i <= 2; i++)
         {
-            Debug.LogWarning("ARCANE RUSH: missing Kenney asset: " + path);
-            return;
+            float offset = i * 7f;
+            if (i == 0)
+            {
+                SpawnKenney("wall-doorway", new Vector3(0f,0f,21f), Vector3.one * 2.2f, 0f);
+                SpawnKenney("gate", new Vector3(0f,0f,21.2f), Vector3.one * 2.1f, 0f);
+            }
+            else
+            {
+                SpawnKenney("wall", new Vector3(offset,0f,21f), new Vector3(2.35f,2.2f,2.2f), 0f);
+                SpawnKenney("wall", new Vector3(offset,0f,-21f), new Vector3(2.35f,2.2f,2.2f), 180f);
+            }
+            SpawnKenney("wall", new Vector3(21f,0f,offset), new Vector3(2.35f,2.2f,2.2f), 90f);
+            SpawnKenney("wall", new Vector3(-21f,0f,offset), new Vector3(2.35f,2.2f,2.2f), -90f);
         }
 
-        GameObject instance = Object.Instantiate(source);
-        instance.name = "Kenney | " + assetName;
-        instance.transform.position = position;
-        instance.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-        instance.transform.localScale = scale;
-        foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>(true))
+        SpawnKenney("flag-banner-long", new Vector3(-17f,0f,16f), Vector3.one * 2.1f, 0f);
+        SpawnKenney("flag-banner-long", new Vector3(17f,0f,16f), Vector3.one * 2.1f, 180f);
+        SpawnKenney("siege-catapult", new Vector3(-15f,0f,-16f), Vector3.one * 1.55f, 25f);
+        SpawnKenney("siege-trebuchet", new Vector3(15f,0f,-16f), Vector3.one * 1.45f, -25f);
+    }
+
+    private static void BuildVillageSetDressing()
+    {
+        Spawn(Village + "house-1.glb", "Imported village house", new Vector3(-15f,0f,13f), Vector3.one * 2.5f, 20f);
+        Spawn(Village + "inn.glb", "Imported village inn", new Vector3(15f,0f,13f), Vector3.one * 2.25f, 160f);
+        Spawn(Village + "blacksmith.glb", "Imported blacksmith", new Vector3(-15f,0f,-14f), Vector3.one * 2.1f, -15f);
+        Spawn(Village + "bell-tower.glb", "Imported bell tower", new Vector3(15f,0f,-14f), Vector3.one * 2.15f, 25f);
+        Spawn(Village + "well.glb", "Imported village well", new Vector3(-5f,0f,1f), Vector3.one * 2.1f, 0f);
+        Spawn(Village + "bonfire-lit.glb", "Imported bonfire", new Vector3(5f,0f,1f), Vector3.one * 2.2f, 0f);
+
+        Spawn(Village + "rock-1.glb", "Imported rock formation", new Vector3(-18f,0f,1f), Vector3.one * 2.8f, 25f);
+        Spawn(Village + "rock-2.glb", "Imported rock formation", new Vector3(18f,0f,1f), Vector3.one * 2.5f, -30f);
+        Spawn(Village + "rock-3.glb", "Imported rock formation", new Vector3(-12f,0f,-18f), Vector3.one * 2.2f, 12f);
+        Spawn(Village + "rock-1.glb", "Imported rock formation", new Vector3(12f,0f,-18f), Vector3.one * 2.2f, -12f);
+
+        SpawnKenney("tree-large", new Vector3(-19f,0f,-10f), Vector3.one * 2.1f, 12f);
+        SpawnKenney("tree-large", new Vector3(19f,0f,10f), Vector3.one * 2.1f, -18f);
+        SpawnKenney("tree-small", new Vector3(18f,0f,-10f), Vector3.one * 1.9f, 35f);
+        SpawnKenney("tree-small", new Vector3(-18f,0f,10f), Vector3.one * 1.9f, -30f);
+    }
+
+    private static void BuildParkourRoutes()
+    {
+        // Elevated routes are built from the same imported stone-path and bridge meshes used in the map.
+        Vector3[] west =
         {
-            Material[] materials = renderer.sharedMaterials;
-            for (int i = 0; i < materials.Length; i++) materials[i] = kenneyMaterial;
-            renderer.sharedMaterials = materials;
-        }
-    }
-
-    private static void BuildCentralLandmark()
-    {
-        // A broken-looking, layered obelisk gives the arena a clear focal point.
-        Cube("Obelisk plinth",new Vector3(0,.35f,0),new Vector3(3.2f,.7f,3.2f),darkStone);
-        Cube("Obelisk lower step",new Vector3(0,.78f,0),new Vector3(2.5f,.22f,2.5f),trim);
-        GameObject obelisk=Primitive(PrimitiveType.Cube,"Floating rune obelisk",new Vector3(0,3.2f,0),new Vector3(1.05f,4.4f,1.05f),stone);
-        obelisk.transform.rotation=Quaternion.Euler(0,45,0);
-        GameObject core=Primitive(PrimitiveType.Sphere,"Obelisk heart",new Vector3(0,3.1f,0),new Vector3(1.05f,1.55f,1.05f),blueGlow);
-        core.transform.rotation=Quaternion.Euler(0,22,0);
-        Light light=core.AddComponent<Light>(); light.color=new Color(.04f,.3f,1f); light.intensity=3f; light.range=13f;
-        for(int i=0;i<4;i++)
-        {
-            float a=i*Mathf.PI*.5f;
-            Vector3 p=new Vector3(Mathf.Cos(a)*3.3f,1.6f,Mathf.Sin(a)*3.3f);
-            GameObject shard=Primitive(PrimitiveType.Sphere,"Orbiting rune shard",p,new Vector3(.5f,1.25f,.5f),cyanGlow);
-            shard.transform.rotation=Quaternion.Euler(0,i*90f,35f);
-        }
-        // Four arches frame the centre from the cardinal directions.
-        BuildArch(new Vector3(0,0,10f),0);
-        BuildArch(new Vector3(0,0,-10f),180);
-        BuildArch(new Vector3(10f,0,0),90);
-        BuildArch(new Vector3(-10f,0,0),-90);
-    }
-
-    private static void BuildArch(Vector3 p,float yaw)
-    {
-        GameObject root=new GameObject("Ancient rune arch"); root.transform.position=p; root.transform.rotation=Quaternion.Euler(0,yaw,0);
-        ChildCube(root.transform,"Arch left",new Vector3(-2f,2.3f,0),new Vector3(.65f,4.6f,.8f),stone);
-        ChildCube(root.transform,"Arch right",new Vector3(2f,2.3f,0),new Vector3(.65f,4.6f,.8f),stone);
-        ChildCube(root.transform,"Arch lintel",new Vector3(0,4.5f,0),new Vector3(4.6f,.7f,.9f),trim);
-        ChildCube(root.transform,"Arch rune",new Vector3(0,3.7f,-.48f),new Vector3(.22f,1.2f,.08f),cyanGlow);
-    }
-
-    private static void BuildParkourCourse()
-    {
-        Vector3[] platforms={
-            new Vector3(-15,1.1f,-8),new Vector3(-12,2.2f,-4),new Vector3(-9,3.2f,0),
-            new Vector3(-13,4.3f,5),new Vector3(-8,5.4f,9),
-            new Vector3(15,1.1f,8),new Vector3(12,2.2f,4),new Vector3(9,3.2f,0),
-            new Vector3(13,4.3f,-5),new Vector3(8,5.4f,-9)
+            new Vector3(-16f,1.3f,-8f), new Vector3(-13f,2.6f,-4f), new Vector3(-10f,3.9f,0f),
+            new Vector3(-13f,5.2f,4f), new Vector3(-16f,6.5f,8f)
         };
-        for(int i=0;i<platforms.Length;i++)
+        Vector3[] east =
         {
-            Vector3 p=platforms[i];
-            Cube("Parkour floating platform "+i,p,new Vector3(3.2f,.65f,3.2f),i%2==0?stone:darkStone);
-            Cube("Platform luminous edge "+i,p+Vector3.down*.31f,new Vector3(3.25f,.08f,3.25f),blueGlow);
-            for(int c=-1;c<=1;c+=2)
-                Cube("Platform corner rune",p+new Vector3(c*1.25f,.38f,c*1.25f),new Vector3(.18f,.08f,.18f),cyanGlow);
-        }
-        // Raised bridges along the side lanes.
-        Cube("West raised bridge",new Vector3(-17f,1.1f,0),new Vector3(3f,.45f,13f),stone);
-        Cube("East raised bridge",new Vector3(17f,1.1f,0),new Vector3(3f,.45f,13f),stone);
-        for(int i=0;i<5;i++)
-        {
-            Cube("Bridge glowing seam",new Vector3(-17f,1.34f,-5f+i*2.5f),new Vector3(3.05f,.06f,.12f),cyanGlow);
-            Cube("Bridge glowing seam",new Vector3(17f,1.34f,-5f+i*2.5f),new Vector3(3.05f,.06f,.12f),cyanGlow);
-        }
+            new Vector3(16f,1.3f,8f), new Vector3(13f,2.6f,4f), new Vector3(10f,3.9f,0f),
+            new Vector3(13f,5.2f,-4f), new Vector3(16f,6.5f,-8f)
+        };
+
+        foreach (Vector3 p in west)
+            Spawn(Village + "path-square.glb", "Parkour | imported raised path", p, Vector3.one * 5.2f, 0f);
+        foreach (Vector3 p in east)
+            Spawn(Village + "path-square.glb", "Parkour | imported raised path", p, Vector3.one * 5.2f, 0f);
+
+        SpawnKenney("bridge-straight", new Vector3(-17f,1.35f,0f), new Vector3(2.2f,2.2f,3.8f), 0f);
+        SpawnKenney("bridge-straight", new Vector3(17f,1.35f,0f), new Vector3(2.2f,2.2f,3.8f), 0f);
+        Spawn(Village + "path-straight.glb", "Parkour | imported stair approach", new Vector3(-13f,1f,-8f), Vector3.one * 5f, 0f);
+        Spawn(Village + "path-straight.glb", "Parkour | imported stair approach", new Vector3(13f,1f,8f), Vector3.one * 5f, 180f);
     }
 
-    private static void BuildTorchesAndCrystals()
+    private static void BuildArcaneLandmarks()
     {
-        Vector3[] torchPositions={new Vector3(-6,0,-14),new Vector3(6,0,-14),new Vector3(-6,0,14),new Vector3(6,0,14),new Vector3(-19,0,0),new Vector3(19,0,0)};
-        foreach(Vector3 p in torchPositions)
-        {
-            Cylinder("Torch stone base",p+Vector3.up*.35f,.48f,.7f,stone);
-            Cylinder("Torch iron stem",p+Vector3.up*1.25f,.13f,1.2f,metal);
-            GameObject flame=Primitive(PrimitiveType.Sphere,"Arcane torch flame",p+Vector3.up*2f,new Vector3(.35f,.65f,.35f),orangeGlow);
-            Light l=flame.AddComponent<Light>(); l.color=new Color(1f,.32f,.08f); l.intensity=2.4f; l.range=8f;
-        }
-        Vector3[] crystals={new Vector3(-4,0,-7),new Vector3(4,0,-7),new Vector3(-4,0,7),new Vector3(4,0,7)};
-        foreach(Vector3 p in crystals)
-        {
-            GameObject c=Primitive(PrimitiveType.Sphere,"Ground arcane crystal",p+Vector3.up*.9f,new Vector3(.8f,1.8f,.8f),blueGlow);
-            c.transform.rotation=Quaternion.Euler(0,25,12);
-            Light l=c.AddComponent<Light>(); l.color=new Color(.04f,.35f,1f); l.intensity=1.5f; l.range=6f;
-        }
+        Spawn(Elements + "20-element-fire.glb", "Imported fire elemental focus", new Vector3(0f,1.2f,0f), Vector3.one * 1.35f, 0f);
+        Spawn(Elements + "21-element-lightning.glb", "Imported lightning elemental focus", new Vector3(-6f,.9f,-5f), Vector3.one * .8f, 0f);
+        Spawn(Elements + "22-element-air.glb", "Imported air elemental focus", new Vector3(6f,.9f,-5f), Vector3.one * .8f, 0f);
+        Spawn(Elements + "23-element-water.glb", "Imported water elemental focus", new Vector3(-6f,.9f,5f), Vector3.one * .8f, 0f);
+        Spawn(Elements + "25-element-earth.glb", "Imported earth elemental focus", new Vector3(6f,.9f,5f), Vector3.one * .8f, 0f);
     }
 
     private static GameObject CreatePlayer()
     {
-        GameObject player=new GameObject("Player");
-        player.transform.position=new Vector3(0,1f,-4f);
-        CharacterController cc=player.AddComponent<CharacterController>();
-        cc.height=2f; cc.radius=.42f; cc.center=new Vector3(0,0,0);
-        player.AddComponent<ThirdPersonMotor>();
+        GameObject player = new GameObject("Player | Quaternius Wizard");
+        player.transform.position = new Vector3(0f,0f,-5f);
+        CharacterController controller = player.AddComponent<CharacterController>();
+        controller.height = 1.95f;
+        controller.radius = .38f;
+        controller.center = new Vector3(0f,.98f,0f);
+
+        GameObject visual = Spawn(WizardPath, "Imported animated wizard", Vector3.zero, Vector3.one * .62f, 0f);
+        if (visual == null) return player;
+        visual.transform.SetParent(player.transform, false);
+        visual.transform.localPosition = Vector3.zero;
+        visual.transform.localRotation = Quaternion.identity;
+
+        Animation animation = visual.GetComponent<Animation>();
+        if (animation == null) animation = visual.AddComponent<Animation>();
+        foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(WizardPath))
+        {
+            if (asset is AnimationClip clip && !clip.name.StartsWith("__"))
+            {
+                animation.AddClip(clip, clip.name);
+                if (clip.name == "Idle" || clip.name == "Walk" || clip.name == "Run") clip.wrapMode = WrapMode.Loop;
+            }
+        }
+        if (animation.GetClip("Idle") != null) animation.Play("Idle");
+
+        ThirdPersonMotor motor = player.AddComponent<ThirdPersonMotor>();
+        motor.ConfigureAnimation(animation);
         player.AddComponent<SpellCaster>();
         player.AddComponent<SpellWheel>();
+        player.AddComponent<PauseMenu>();
         player.AddComponent<ArcaneRushUpdater>();
-        Transform visual=new GameObject("Mage | low-poly character model").transform;
-        visual.SetParent(player.transform,false);
-        // Boots, legs, tunic, shoulders, arms and head are separate readable forms.
-        Part(visual,PrimitiveType.Cube,"Left boot",new Vector3(-.2f,-.78f,.08f),new Vector3(.28f,.28f,.48f),metal);
-        Part(visual,PrimitiveType.Cube,"Right boot",new Vector3(.2f,-.78f,.08f),new Vector3(.28f,.28f,.48f),metal);
-        Part(visual,PrimitiveType.Capsule,"Left leg",new Vector3(-.2f,-.42f,0),new Vector3(.25f,.55f,.25f),cloth);
-        Part(visual,PrimitiveType.Capsule,"Right leg",new Vector3(.2f,-.42f,0),new Vector3(.25f,.55f,.25f),cloth);
-        Part(visual,PrimitiveType.Capsule,"Mage robe",new Vector3(0,.02f,0),new Vector3(.78f,.82f,.48f),cloth);
-        Part(visual,PrimitiveType.Sphere,"Chest armor",new Vector3(0,.16f,.24f),new Vector3(.55f,.55f,.16f),metal);
-        Part(visual,PrimitiveType.Sphere,"Arcane chest gem",new Vector3(0,.18f,.34f),new Vector3(.19f,.19f,.09f),cyanGlow);
-        Part(visual,PrimitiveType.Sphere,"Left shoulder pauldron",new Vector3(-.48f,.37f,0),new Vector3(.36f,.3f,.36f),trim);
-        Part(visual,PrimitiveType.Sphere,"Right shoulder pauldron",new Vector3(.48f,.37f,0),new Vector3(.36f,.3f,.36f),trim);
-        Part(visual,PrimitiveType.Capsule,"Left arm",new Vector3(-.52f,.02f,0),new Vector3(.2f,.48f,.2f),cloth);
-        Part(visual,PrimitiveType.Capsule,"Right arm",new Vector3(.52f,.02f,0),new Vector3(.2f,.48f,.2f),cloth);
-        Part(visual,PrimitiveType.Sphere,"Mage hood",new Vector3(0,.73f,0),new Vector3(.52f,.58f,.48f),darkStone);
-        Part(visual,PrimitiveType.Sphere,"Face shadow",new Vector3(0,.7f,.25f),new Vector3(.3f,.28f,.12f),metal);
-        Part(visual,PrimitiveType.Sphere,"Left eye glow",new Vector3(-.1f,.74f,.355f),new Vector3(.055f,.045f,.025f),cyanGlow);
-        Part(visual,PrimitiveType.Sphere,"Right eye glow",new Vector3(.1f,.74f,.355f),new Vector3(.055f,.045f,.025f),cyanGlow);
-        // Back-mounted rune and a short arcane staff.
-        Part(visual,PrimitiveType.Cube,"Back rune",new Vector3(0,.2f,-.3f),new Vector3(.13f,.8f,.08f),blueGlow);
-        Part(visual,PrimitiveType.Cylinder,"Staff",new Vector3(.72f,-.02f,.08f),new Vector3(.055f,.95f,.055f),wood);
-        Part(visual,PrimitiveType.Sphere,"Staff crystal",new Vector3(.72f,.55f,.08f),new Vector3(.22f,.36f,.22f),cyanGlow);
         return player;
     }
 
-    private static void CreateTrainingDummy(Vector3 p)
+    private static void ConfigurePlayer(GameObject player, Camera camera)
     {
-        GameObject root=GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        root.name="Training Dummy";
-        root.transform.position=p+Vector3.up*1f;
-        root.transform.localScale=new Vector3(.85f,1f,.85f);
-        root.GetComponent<Renderer>().sharedMaterial=dummyWood;
-        Rigidbody rb=root.AddComponent<Rigidbody>(); rb.mass=8f; rb.constraints=RigidbodyConstraints.FreezeRotationX|RigidbodyConstraints.FreezeRotationZ;
-        root.AddComponent<TrainingDummy>();
-        Transform model=new GameObject("Dummy | reinforced wooden target").transform; model.SetParent(root.transform,false);
-        Part(model,PrimitiveType.Cylinder,"Target post",new Vector3(0,.25f,0),new Vector3(.13f,.95f,.13f),wood);
-        Part(model,PrimitiveType.Cube,"Crossbar",new Vector3(0,.25f,0),new Vector3(1.15f,.13f,.16f),wood);
-        Part(model,PrimitiveType.Cube,"Left arm brace",new Vector3(-.42f,.25f,0),new Vector3(.16f,.42f,.2f),trim);
-        Part(model,PrimitiveType.Cube,"Right arm brace",new Vector3(.42f,.25f,0),new Vector3(.16f,.42f,.2f),trim);
-        Part(model,PrimitiveType.Sphere,"Head target",new Vector3(0,.88f,0),new Vector3(.48f,.48f,.35f),dummyWood);
-        Part(model,PrimitiveType.Cylinder,"Chest target rim",new Vector3(0,.25f,.105f),new Vector3(.42f,.07f,.42f),metal);
-        Part(model,PrimitiveType.Sphere,"Chest target core",new Vector3(0,.25f,.17f),new Vector3(.23f,.23f,.12f),orangeGlow);
-        Part(model,PrimitiveType.Cube,"Target base",new Vector3(0,-.8f,0),new Vector3(1.15f,.18f,1.15f),darkStone);
-        for(int i=0;i<4;i++)
-        {
-            float a=i*Mathf.PI*.5f;
-            Part(model,PrimitiveType.Cube,"Target bolts",new Vector3(Mathf.Cos(a)*.32f,.25f,.16f+Mathf.Sin(a)*.08f),new Vector3(.08f,.08f,.08f),trim);
-        }
+        SpellCaster caster = player.GetComponent<SpellCaster>();
+        if (caster == null) return;
+
+        GameObject fireball = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "1-fireball.glb");
+        GameObject frost = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "23-element-water.glb");
+        GameObject lightning = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "21-element-lightning.glb");
+        GameObject wind = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "22-element-air.glb");
+        GameObject stone = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "25-element-earth.glb");
+        GameObject wall = AssetDatabase.LoadAssetAtPath<GameObject>(Kenney + "wall.fbx");
+        GameObject[] projectiles = { fireball, frost, lightning, wind, stone };
+
+        Texture2D fire = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyParticlePack/fire_01.png");
+        Texture2D frostTexture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyParticlePack/magic_01.png");
+        Texture2D lightningTexture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyParticlePack/light_01.png");
+        Texture2D windTexture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyParticlePack/twirl_01.png");
+        Texture2D stoneTexture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyParticlePack/smoke_01.png");
+        Texture2D magic = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyParticlePack/magic_02.png");
+        Texture2D circle = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyParticlePack/circle_01.png");
+        Texture2D spark = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyParticlePack/spark_01.png");
+        Texture2D[] textures = { fire, frostTexture, lightningTexture, windTexture, stoneTexture, magic, circle, spark };
+        caster.ConfigureReadyAssets(projectiles, wall, textures);
+
+        Transform castPoint = new GameObject("Spell cast point").transform;
+        castPoint.SetParent(player.transform, false);
+        castPoint.localPosition = new Vector3(0f,1.25f,.45f);
+        caster.ConfigureAim(camera, castPoint);
+
+        Texture2D wheelPanel = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyUI/button_rectangle_border.png");
+        Texture2D wheelButton = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyUI/button_rectangle_depth_flat.png");
+        SpellWheel wheel = player.GetComponent<SpellWheel>();
+        if (wheel != null) wheel.ConfigureUiAssets(wheelPanel, wheelButton);
+
+        Sprite panelSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/ThirdParty/KenneyUI/button_rectangle_border.png");
+        Sprite buttonSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/ThirdParty/KenneyUI/button_rectangle_depth_flat.png");
+        PauseMenu pause = player.GetComponent<PauseMenu>();
+        if (pause != null) pause.ConfigureUiAssets(panelSprite, buttonSprite);
     }
 
-    private static void CreateCamera(Transform player)
+    private static void CreateTrainingDummy(Vector3 position)
     {
-        GameObject cameraObject=new GameObject("Main Camera"); cameraObject.tag="MainCamera";
-        Camera camera=cameraObject.AddComponent<Camera>(); camera.fieldOfView=65f; camera.nearClipPlane=.08f; camera.farClipPlane=180f;
+        GameObject root = new GameObject("Training Dummy | imported model");
+        root.transform.position = position;
+        CapsuleCollider collider = root.AddComponent<CapsuleCollider>();
+        collider.height = 2.1f;
+        collider.radius = .48f;
+        collider.center = new Vector3(0f,1.05f,0f);
+        Rigidbody body = root.AddComponent<Rigidbody>();
+        body.mass = 4f;
+        body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+        body.interpolation = RigidbodyInterpolation.Interpolate;
+        root.AddComponent<TrainingDummy>();
+
+        GameObject model = Spawn("Assets/Art/ThirdParty/Quaternius/FantasyProps/dummy.glb", "Imported wooden training target mesh", position, Vector3.one * 1.45f, 0f);
+        if (model != null) model.transform.SetParent(root.transform, true);
+    }
+
+    private static Camera CreateCamera(Transform target)
+    {
+        GameObject cameraObject = new GameObject("Main Camera");
+        cameraObject.tag = "MainCamera";
+        Camera camera = cameraObject.AddComponent<Camera>();
+        camera.fieldOfView = 65f;
+        camera.nearClipPlane = .08f;
+        camera.farClipPlane = 180f;
         cameraObject.AddComponent<AudioListener>();
-        OrbitCamera orbit=cameraObject.AddComponent<OrbitCamera>(); orbit.SetTarget(player);
-        cameraObject.transform.position=new Vector3(0,4,-10);
+        OrbitCamera orbit = cameraObject.AddComponent<OrbitCamera>();
+        orbit.SetTarget(target);
+        cameraObject.transform.position = new Vector3(0f,4f,-11f);
+        return camera;
     }
 
     private static void CreateLighting()
     {
-        GameObject sun=new GameObject("Directional Light | cold dusk");
-        Light light=sun.AddComponent<Light>(); light.type=LightType.Directional; light.intensity=1.15f; light.color=new Color(.72f,.82f,1f);
-        sun.transform.rotation=Quaternion.Euler(38f,-32f,0);
-        GameObject fill=new GameObject("Blue arena fill"); Light fillLight=fill.AddComponent<Light>();
-        fillLight.type=LightType.Directional; fillLight.intensity=.32f; fillLight.color=new Color(.2f,.42f,1f);
-        fill.transform.rotation=Quaternion.Euler(18f,145f,0);
+        GameObject sun = new GameObject("Directional Light | cold dusk");
+        Light light = sun.AddComponent<Light>();
+        light.type = LightType.Directional;
+        light.intensity = 1.2f;
+        light.color = new Color(.76f,.85f,1f);
+        sun.transform.rotation = Quaternion.Euler(38f,-32f,0f);
+
+        GameObject fill = new GameObject("Blue arena fill");
+        Light fillLight = fill.AddComponent<Light>();
+        fillLight.type = LightType.Directional;
+        fillLight.intensity = .32f;
+        fillLight.color = new Color(.2f,.42f,1f);
+        fill.transform.rotation = Quaternion.Euler(18f,145f,0f);
     }
 
-    private static Material Mat(Color color,float emission=0f)
+    private static GameObject Spawn(string path, string name, Vector3 position, Vector3 scale, float yaw)
     {
-        Shader shader=Shader.Find("Universal Render Pipeline/Lit");
-        if(shader==null) shader=Shader.Find("Standard");
-        Material m=new Material(shader); m.color=color;
-        if(emission>0f)
+        GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (source == null)
         {
-            m.EnableKeyword("_EMISSION");
-            if(m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor",color*emission);
+            Debug.LogError("ARCANE RUSH: required ready-made asset failed to import: " + path);
+            return null;
         }
-        return m;
+        GameObject instance = Object.Instantiate(source);
+        instance.name = name;
+        instance.transform.position = position;
+        instance.transform.rotation = Quaternion.Euler(0f,yaw,0f);
+        instance.transform.localScale = scale;
+        return instance;
     }
 
-    private static GameObject Primitive(PrimitiveType type,string name,Vector3 position,Vector3 scale,Material material)
+    private static GameObject SpawnKenney(string assetName, Vector3 position, Vector3 scale, float yaw)
     {
-        GameObject o=GameObject.CreatePrimitive(type); o.name=name; o.transform.position=position; o.transform.localScale=scale;
-        o.GetComponent<Renderer>().sharedMaterial=material; return o;
-    }
-    private static GameObject Cube(string name,Vector3 p,Vector3 size,Material m)=>Primitive(PrimitiveType.Cube,name,p,size,m);
-    private static GameObject Cylinder(string name,Vector3 p,float radius,float height,Material m)=>Primitive(PrimitiveType.Cylinder,name,p,new Vector3(radius*2f,height,radius*2f),m);
-    private static void ChildCube(Transform parent,string name,Vector3 p,Vector3 size,Material m)
-    {
-        GameObject o=Cube(name,parent.TransformPoint(p),size,m); o.transform.SetParent(parent,true);
-    }
-    private static void Part(Transform parent,PrimitiveType type,string name,Vector3 p,Vector3 scale,Material m)
-    {
-        GameObject o=GameObject.CreatePrimitive(type); o.name=name; o.transform.SetParent(parent,false); o.transform.localPosition=p;
-        o.transform.localScale=scale; o.GetComponent<Renderer>().sharedMaterial=m;
-        Collider c=o.GetComponent<Collider>(); if(c!=null) Object.DestroyImmediate(c);
+        string path = Kenney + assetName + ".fbx";
+        GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (source == null)
+        {
+            Debug.LogWarning("ARCANE RUSH: optional Kenney asset missing: " + path);
+            return null;
+        }
+        GameObject instance = Object.Instantiate(source);
+        instance.name = "Kenney imported mesh | " + assetName;
+        instance.transform.position = position;
+        instance.transform.rotation = Quaternion.Euler(0f,yaw,0f);
+        instance.transform.localScale = scale;
+        return instance;
     }
 }
 #endif
