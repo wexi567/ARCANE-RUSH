@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Unity.Netcode;
 using System.IO;
 
 public static class PrototypeArenaBuilder
@@ -29,6 +30,7 @@ public static class PrototypeArenaBuilder
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         kenneyMaterial = CreateKenneyMaterial();
 
+        CreateNetworkPlayerPrefab();
         BuildAssetBasedFloor();
         BuildFortress();
         BuildVillageSetDressing();
@@ -36,6 +38,7 @@ public static class PrototypeArenaBuilder
         BuildArcaneLandmarks();
 
         GameObject player = CreatePlayer();
+        new GameObject("Network Arena Startup").AddComponent<NetworkArenaStartup>();
         CreateTrainingDummy(new Vector3(0f,0f,9f));
         CreateTrainingDummy(new Vector3(-7f,0f,4f));
         CreateTrainingDummy(new Vector3(7f,0f,4f));
@@ -156,6 +159,24 @@ public static class PrototypeArenaBuilder
         Spawn(Elements + "22-element-air.glb", "Imported air elemental focus", new Vector3(6f,.9f,-5f), Vector3.one * .8f, 0f, true);
         Spawn(Elements + "23-element-water.glb", "Imported water elemental focus", new Vector3(-6f,.9f,5f), Vector3.one * .8f, 0f, true);
         Spawn(Elements + "25-element-earth.glb", "Imported earth elemental focus", new Vector3(6f,.9f,5f), Vector3.one * .8f, 0f, true);
+    }
+
+    private static void CreateNetworkPlayerPrefab()
+    {
+        Directory.CreateDirectory("Assets/Resources");
+        GameObject networkPlayer = CreatePlayer();
+        ConfigurePlayer(networkPlayer, null);
+        networkPlayer.AddComponent<NetworkObject>();
+        networkPlayer.AddComponent<OwnerNetworkTransform>();
+        networkPlayer.AddComponent<NetworkHealth>();
+        networkPlayer.AddComponent<NetworkCombatRelay>();
+        networkPlayer.AddComponent<NetworkPlayerSetup>();
+
+        const string prefabPath = "Assets/Resources/NetworkWizard.prefab";
+        PrefabUtility.SaveAsPrefabAsset(networkPlayer, prefabPath);
+        Object.DestroyImmediate(networkPlayer);
+        AssetDatabase.SaveAssets();
+        Debug.Log("ARCANE RUSH: network wizard prefab generated from the imported Quaternius character.");
     }
 
     private static GameObject CreatePlayer()
