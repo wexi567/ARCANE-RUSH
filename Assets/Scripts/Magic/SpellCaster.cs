@@ -22,6 +22,8 @@ namespace ArcaneRush
 
         private float primaryTimer;
         private float secondaryTimer;
+        private float reactionTimer;
+        public string ActiveReactionLabel { get; private set; } = string.Empty;
         private static readonly Dictionary<int, Material> ParticleMaterialCache = new Dictionary<int, Material>();
         public SpellElement SelectedElement { get; private set; } = SpellElement.Fire;
         public SpellElement SecondaryElement { get; private set; } = SpellElement.Frost;
@@ -64,6 +66,8 @@ namespace ArcaneRush
             if (Time.timeScale <= 0f) return;
             if (primaryTimer > 0f) primaryTimer -= Time.deltaTime;
             if (secondaryTimer > 0f) secondaryTimer -= Time.deltaTime;
+            if (reactionTimer > 0f) reactionTimer -= Time.deltaTime;
+            else ActiveReactionLabel = string.Empty;
             if (Input.GetKey(KeyCode.Q)) return;
 
             if (Input.GetMouseButtonDown(0)) CastPrimary();
@@ -299,6 +303,8 @@ namespace ArcaneRush
             }
 
             Debug.Log("ARCANE RUSH reaction: " + reaction);
+            ActiveReactionLabel = reaction.ToUpperInvariant();
+            reactionTimer = 2.2f;
             SpawnParticleBurst(point, texture, tint, 80, 2.1f);
             DamageInRadius(point, 5.5f, damage, 8f);
         }
