@@ -10,8 +10,13 @@ A low-poly third-person magic arena and parkour game prototype built with Unity 
 - Initial spells: Fireball, Stone Wall, Tornado, Lightning, Ice Shard, Ice Floor, Wind Blast and Blink.
 - Training dummies with health and hit feedback.
 - Low-poly fantasy arena with fortress walls, towers, arches, rune floor, central obelisk, glowing crystals, torches and parkour routes.
+- Real Kenney Castle Kit 2.0 models: modular tower sections, gate, bridge, siege engines, banners, trees and rocks (CC0).
 - Low-poly mage character and reinforced wooden training targets.
 - Emissive spell projectiles, trails, animated vortex rings and lightning effects.
+
+## Third-party assets
+
+The prototype includes selected models from Kenney Castle Kit 2.0. They are licensed under CC0 1.0; the original license text and asset attribution are stored in `Assets/Art/ThirdParty/KenneyCastleKit/`. Source: https://kenney.nl/assets/castle-kit.
 
 ## Requirements
 
