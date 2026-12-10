@@ -91,7 +91,7 @@ namespace ArcaneRush
             if (networkCombat != null && networkCombat.IsSpawned)
                 networkCombat.RequestPrimary(origin, direction, element, damage, speed);
             else
-                SpawnProjectile(model, texture, origin, direction, damage, speed, ElementColors[(int)element], .48f, element);
+                SpawnProjectile(model, texture, origin, direction, damage, speed, ElementColors[(int)element], element == SpellElement.Fire ? .96f : .48f, element);
             return true;
         }
 
@@ -156,10 +156,11 @@ namespace ArcaneRush
             {
                 GameObject visual = Instantiate(model, root.transform, false);
                 visual.name = "Imported replicated spell mesh";
-                visual.transform.localScale = Vector3.one * .48f;
+                visual.transform.localScale = Vector3.one * (element == SpellElement.Fire ? .96f : .48f);
             }
             Texture2D texture = GetTexture(element);
-            if (texture != null) CreateParticleEmitter(root.transform, texture, ElementColors[(int)element], true, 42f, .28f, .42f);
+            if (element == SpellElement.Fire) CreateFireballTrail(root.transform);
+            else if (texture != null) CreateParticleEmitter(root.transform, texture, ElementColors[(int)element], true, 42f, .28f, .42f);
             root.AddComponent<NetworkSpellVisual>().Initialize(direction, speed, 5f);
         }
 
@@ -176,7 +177,8 @@ namespace ArcaneRush
 
         public void SpawnNetworkImpactVisual(Vector3 point, SpellElement element)
         {
-            SpawnParticleBurst(point, GetTexture(element), ElementColors[(int)element], 32, .8f);
+            if (element == SpellElement.Fire) SpawnFireballImpact(point);
+            else SpawnParticleBurst(point, GetTexture(element), ElementColors[(int)element], 32, .8f);
         }
 
         private Vector3 GetCastOrigin()
@@ -209,7 +211,7 @@ namespace ArcaneRush
             root.transform.SetPositionAndRotation(origin + direction * 1.1f, Quaternion.LookRotation(direction));
             SphereCollider hitbox = root.AddComponent<SphereCollider>();
             hitbox.isTrigger = true;
-            hitbox.radius = .62f;
+            hitbox.radius = element == SpellElement.Fire ? .78f : .62f;
             Rigidbody body = root.AddComponent<Rigidbody>();
             body.useGravity = false;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
@@ -226,9 +228,13 @@ namespace ArcaneRush
 
             MagicProjectile projectile = root.AddComponent<MagicProjectile>();
             projectile.Initialize(this, damage, element, 5f);
-            if (texture != null) CreateParticleEmitter(root.transform, texture, tint, true, 42f, .28f, .42f);
-            if (particleTextures != null && particleTextures.Length > 7 && particleTextures[7] != null)
-                CreateParticleEmitter(root.transform, particleTextures[7], Color.white, true, 16f, .18f, .18f);
+            if (element == SpellElement.Fire) CreateFireballTrail(root.transform);
+            else
+            {
+                if (texture != null) CreateParticleEmitter(root.transform, texture, tint, true, 42f, .28f, .42f);
+                if (particleTextures != null && particleTextures.Length > 7 && particleTextures[7] != null)
+                    CreateParticleEmitter(root.transform, particleTextures[7], Color.white, true, 16f, .18f, .18f);
+            }
         }
 
         private void SpawnStoneWall(Vector3 point, Vector3 direction)
@@ -355,7 +361,8 @@ namespace ArcaneRush
         internal void HandleProjectileImpact(Vector3 point, SpellElement element, float damage)
         {
             Texture2D texture = GetTexture(element);
-            SpawnParticleBurst(point, texture, ElementColors[(int)element], 32, .8f);
+            if (element == SpellElement.Fire) SpawnFireballImpact(point);
+            else SpawnParticleBurst(point, texture, ElementColors[(int)element], 32, .8f);
             DamageInRadius(point, 2.1f, damage * .35f, 3f);
         }
 
@@ -378,7 +385,33 @@ namespace ArcaneRush
             if (motor != null) motor.PlayCastAnimation();
         }
 
-        private static void CreateParticleEmitter(Transform parent, Texture2D texture, Color tint, bool loop, float rate, float lifetime, float size)
+        private void CreateFireballTrail(Transform root)
+        {
+            Texture2D flame = GetTexture(SpellElement.Fire);
+            Texture2D energy = particleTextures != null && particleTextures.Length > 5 ? particleTextures[5] : flame;
+            Texture2D smoke = particleTextures != null && particleTextures.Length > 4 ? particleTextures[4] : flame;
+            Texture2D sparks = particleTextures != null && particleTextures.Length > 7 ? particleTextures[7] : flame;
+
+            if (flame != null)
+                CreateParticleEmitter(root, flame, new Color(1f, .2f, .025f, .96f), true, 58f, .38f, .62f, ParticleSystemSimulationSpace.World);
+            if (energy != null)
+                CreateParticleEmitter(root, energy, new Color(1f, .78f, .22f, .96f), true, 34f, .24f, .34f, ParticleSystemSimulationSpace.World);
+            if (sparks != null)
+                CreateParticleEmitter(root, sparks, new Color(1f, .88f, .48f, 1f), true, 26f, .34f, .2f, ParticleSystemSimulationSpace.World);
+            if (smoke != null)
+                CreateParticleEmitter(root, smoke, new Color(.24f, .075f, .025f, .58f), true, 9f, .72f, .3f, ParticleSystemSimulationSpace.World);
+        }
+
+        private void SpawnFireballImpact(Vector3 point)
+        {
+            Texture2D sparks = particleTextures != null && particleTextures.Length > 7 ? particleTextures[7] : GetTexture(SpellElement.Fire);
+            Texture2D smoke = particleTextures != null && particleTextures.Length > 4 ? particleTextures[4] : GetTexture(SpellElement.Fire);
+            SpawnParticleBurst(point, GetTexture(SpellElement.Fire), new Color(1f, .24f, .025f), 48, 1.15f);
+            if (sparks != null) SpawnParticleBurst(point, sparks, new Color(1f, .82f, .34f), 42, .78f);
+            if (smoke != null) SpawnParticleBurst(point, smoke, new Color(.28f, .1f, .045f, .82f), 20, .92f);
+        }
+
+        private static void CreateParticleEmitter(Transform parent, Texture2D texture, Color tint, bool loop, float rate, float lifetime, float size, ParticleSystemSimulationSpace simulationSpace = ParticleSystemSimulationSpace.Local)
         {
             GameObject effect = new GameObject("Imported particle texture effect");
             effect.transform.SetParent(parent, false);
@@ -391,7 +424,7 @@ namespace ArcaneRush
             main.startSize = size;
             main.startColor = tint;
             main.maxParticles = 180;
-            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.simulationSpace = simulationSpace;
 
             ParticleSystem.EmissionModule emission = system.emission;
             emission.rateOverTime = loop ? rate : 0f;
