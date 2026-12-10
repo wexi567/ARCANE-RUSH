@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 namespace ArcaneRush
 {
@@ -21,6 +22,7 @@ namespace ArcaneRush
 
         private float primaryTimer;
         private float secondaryTimer;
+        private static readonly Dictionary<int, Material> ParticleMaterialCache = new Dictionary<int, Material>();
         public SpellElement SelectedElement { get; private set; } = SpellElement.Fire;
         public SpellElement SecondaryElement { get; private set; } = SpellElement.Frost;
         public float PrimaryCooldownRemaining => Mathf.Max(0f, primaryTimer);
@@ -384,12 +386,20 @@ namespace ArcaneRush
 
         private static Material CreateParticleMaterial(Texture2D texture, Color tint)
         {
+            int key = texture.GetInstanceID() * 397 ^ tint.GetHashCode();
+            if (ParticleMaterialCache.TryGetValue(key, out Material cached) && cached != null)
+                return cached;
+
             Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
             if (shader == null) shader = Shader.Find("Particles/Standard Unlit");
             if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
-            Material material = new Material(shader);
-            material.mainTexture = texture;
-            material.color = tint;
+            if (shader == null) shader = Shader.Find("Sprites/Default");
+            Material material = new Material(shader)
+            {
+                mainTexture = texture,
+                color = tint
+            };
+            ParticleMaterialCache[key] = material;
             return material;
         }
     }
