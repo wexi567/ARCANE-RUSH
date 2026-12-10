@@ -15,6 +15,8 @@ namespace ArcaneRush
         private bool isOpen;
         private Texture2D panelTexture;
         private Texture2D buttonTexture;
+        private Texture2D crosshairTexture;
+        private Texture2D[] elementIcons;
         private GUIStyle titleStyle;
         private GUIStyle itemStyle;
         private GUIStyle hintStyle;
@@ -25,10 +27,12 @@ namespace ArcaneRush
             selectedIndex = (int)caster.SelectedElement;
         }
 
-        public void ConfigureUiAssets(Texture2D panel, Texture2D button)
+        public void ConfigureUiAssets(Texture2D panel, Texture2D button, Texture2D[] icons, Texture2D crosshair)
         {
             panelTexture = panel;
             buttonTexture = button;
+            elementIcons = icons;
+            crosshairTexture = crosshair;
         }
 
         private void Update()
@@ -101,13 +105,15 @@ namespace ArcaneRush
                     float angle = (i / (float)Elements.Length) * Mathf.PI * 2f - Mathf.PI * .5f;
                     float x = cx + Mathf.Cos(angle) * 125f;
                     float y = cy + Mathf.Sin(angle) * 95f;
-                    Rect item = new Rect(x - 64f, y - 19f, 128f, 38f);
+                    Rect item = new Rect(x - 68f, y - 38f, 136f, 82f);
                     if (i == selectedIndex)
                     {
                         if (buttonTexture != null) GUI.DrawTexture(item, buttonTexture, ScaleMode.StretchToFill);
                         else GUI.Box(item, string.Empty);
                     }
-                    GUI.Label(item, Elements[i].ToString().ToUpperInvariant(), itemStyle);
+                    if (elementIcons != null && i < elementIcons.Length && elementIcons[i] != null)
+                        GUI.DrawTexture(new Rect(x - 23f, y - 34f, 46f, 46f), elementIcons[i], ScaleMode.ScaleToFit, true);
+                    GUI.Label(new Rect(x - 65f, y + 11f, 130f, 24f), Elements[i].ToString().ToUpperInvariant(), itemStyle);
                 }
 
                 GUI.Label(new Rect(cx - 195f, cy + 112f, 390f, 24f), "LMB  PRIMARY SPELL     RMB  SECONDARY SPELL", hintStyle);
@@ -115,6 +121,8 @@ namespace ArcaneRush
                 return;
             }
 
+            if (crosshairTexture != null)
+                GUI.DrawTexture(new Rect(Screen.width * .5f - 10f, Screen.height * .5f - 10f, 20f, 20f), crosshairTexture, ScaleMode.ScaleToFit, true);
             GUI.Label(new Rect(24f, Screen.height - 72f, 380f, 24f),
                 "GAUNTLET  " + caster.SelectedElement.ToString().ToUpperInvariant(), itemStyle);
             GUI.Label(new Rect(24f, Screen.height - 45f, 480f, 22f),
