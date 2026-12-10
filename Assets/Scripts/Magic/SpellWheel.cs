@@ -143,6 +143,8 @@ namespace ArcaneRush
 
             if (crosshairTexture != null)
                 GUI.DrawTexture(new Rect(Screen.width * .5f - 10f, Screen.height * .5f - 10f, 20f, 20f), crosshairTexture, ScaleMode.ScaleToFit, true);
+            if (!string.IsNullOrEmpty(caster.ActiveReactionLabel))
+                GUI.Label(new Rect(Screen.width * .5f - 260f, Screen.height * .22f, 520f, 48f), caster.ActiveReactionLabel, titleStyle);
             GUI.Label(new Rect(24f, Screen.height - 88f, 520f, 24f),
                 "LMB  " + caster.SelectedElement.ToString().ToUpperInvariant() + "     " + CooldownLabel(caster.PrimaryCooldownRemaining), itemStyle);
             GUI.Label(new Rect(24f, Screen.height - 60f, 520f, 24f),
