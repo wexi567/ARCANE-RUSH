@@ -262,15 +262,15 @@ internal sealed class LauncherForm : Form
             var launcherExe = Path.Combine(root, "ARCANE RUSH Launcher.exe");
             var ps = $"""
                 $ErrorActionPreference = 'Stop'
-                $pidToWait = {Environment.ProcessId}
-                while (Get-Process -Id $pidToWait -ErrorAction SilentlyContinue) {{ Start-Sleep -Milliseconds 400 }}
-                $source = '{Ps(extracted)}'
-                $target = '{Ps(root)}'
+                $pidToWait = {{Environment.ProcessId}}
+                while (Get-Process -Id $pidToWait -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 400 }
+                $source = '{{Ps(extracted)}}'
+                $target = '{{Ps(root)}}'
                 & robocopy $source $target /E /COPY:DAT /R:3 /W:1 /XF 'config.json' | Out-Null
-                if ($LASTEXITCODE -ge 8) {{ throw "Nie udało się skopiować plików launchera. Kod: $LASTEXITCODE" }}
-                Start-Process -FilePath '{Ps(launcherExe)}' -ArgumentList '--auto-update-game'
+                if ($LASTEXITCODE -ge 8) { throw "Nie udało się skopiować plików launchera. Kod: $LASTEXITCODE" }
+                Start-Process -FilePath '{{Ps(launcherExe)}}' -ArgumentList '--auto-update-game'
                 Start-Sleep -Seconds 2
-                Remove-Item -LiteralPath '{Ps(temp)}' -Recurse -Force -ErrorAction SilentlyContinue
+                Remove-Item -LiteralPath '{{Ps(temp)}}' -Recurse -Force -ErrorAction SilentlyContinue
                 """;
             await File.WriteAllTextAsync(script, ps);
             Process.Start(new ProcessStartInfo
