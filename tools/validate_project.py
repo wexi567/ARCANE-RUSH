@@ -53,6 +53,7 @@ REQUIRED_FILES = [
     "Assets/Scripts/Magic/SpellCaster.cs",
     "Assets/Scripts/Magic/SpellWheel.cs",
     "Assets/Scripts/UI/PauseMenu.cs",
+    "Assets/Scripts/UI/AimReticleUI.cs",
     "Assets/Scripts/UI/GameSettings.cs",
     "Assets/Scripts/UI/SettingsPanelUI.cs",
     "Assets/Scripts/UI/MainMenuController.cs",
@@ -150,6 +151,9 @@ if spell_path.is_file():
             errors.append(f"Elemental spell system is missing: {marker}")
     if "GameObject.CreatePrimitive" in spell_source or "PrimitiveType." in spell_source:
         errors.append("Spell visuals must use imported meshes and particle textures, not Unity primitive geometry")
+    for marker in (".96f", "CreateFireballTrail", "SpawnFireballImpact", "ParticleSystemSimulationSpace.World"):
+        if marker not in spell_source:
+            errors.append(f"Enhanced enlarged fireball visual is missing: {marker}")
 
 wheel_path = ROOT / "Assets/Scripts/Magic/SpellWheel.cs"
 if wheel_path.is_file():
@@ -157,6 +161,20 @@ if wheel_path.is_file():
     for marker in ("SpellElement", "KeyCode.Q", "KeyCode.LeftAlt", "KeyCode.F1", "KeyCode.F5", "CooldownLabel", "ConfigureUiAssets"):
         if marker not in wheel_source:
             errors.append(f"Elemental gauntlet selector is missing: {marker}")
+
+camera_path = ROOT / "Assets/Scripts/Player/OrbitCamera.cs"
+if camera_path.is_file():
+    camera_source = camera_path.read_text(encoding="utf-8")
+    for marker in ("Mouse ScrollWheel", "SetFirstPerson(true)", "SetFirstPerson(false)", "IsFirstPerson", "firstPersonHeight"):
+        if marker not in camera_source:
+            errors.append(f"First/third-person camera switching is missing: {marker}")
+
+reticle_path = ROOT / "Assets/Scripts/UI/AimReticleUI.cs"
+if reticle_path.is_file():
+    reticle_source = reticle_path.read_text(encoding="utf-8")
+    for marker in ("OnGUI", "Screen.width * .5f", "Screen.height * .5f", "Texture2D.whiteTexture", "CursorLockMode.Locked"):
+        if marker not in reticle_source:
+            errors.append(f"Gameplay aim reticle is missing: {marker}")
 
 pause_path = ROOT / "Assets/Scripts/UI/PauseMenu.cs"
 if pause_path.is_file():
