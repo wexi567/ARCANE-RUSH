@@ -30,7 +30,11 @@ namespace ArcaneRush
             if (motor != null) motor.enabled = local;
             if (caster != null) caster.enabled = local;
             if (wheel != null) wheel.enabled = local;
-            if (pause != null) pause.enabled = local;
+            if (pause != null)
+            {
+                pause.enabled = local;
+                if (local) pause.InitializeForLocalPlayer();
+            }
             if (updater != null) updater.enabled = local;
 
             ApplyAppearance();
