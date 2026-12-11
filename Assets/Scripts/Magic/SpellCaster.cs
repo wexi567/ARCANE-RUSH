@@ -166,6 +166,7 @@ namespace ArcaneRush
             {
                 GameObject visual = Instantiate(model, root.transform, false);
                 visual.name = "Imported replicated spell mesh";
+                if (element == SpellElement.Toxic) PlayerAppearance.EnsureImportedMaterialColors(visual);
                 visual.transform.localScale = Vector3.one * (element == SpellElement.Fire ? .96f : element == SpellElement.Toxic ? .14f : .48f);
                 if (element == SpellElement.Toxic) ApplyToxicTint(visual);
             }
@@ -235,6 +236,7 @@ namespace ArcaneRush
             {
                 GameObject visual = Instantiate(model, root.transform, false);
                 visual.name = "Imported spell mesh";
+                if (element == SpellElement.Toxic) PlayerAppearance.EnsureImportedMaterialColors(visual);
                 visual.transform.localPosition = Vector3.zero;
                 visual.transform.localRotation = Quaternion.identity;
                 visual.transform.localScale = Vector3.one * scale;
@@ -274,6 +276,7 @@ namespace ArcaneRush
             {
                 GameObject cloud = Instantiate(toxicCloudModel, parent, false);
                 cloud.name = "Imported toxic cloud mesh";
+                PlayerAppearance.EnsureImportedMaterialColors(cloud);
                 cloud.transform.localPosition = Vector3.zero;
                 cloud.transform.localRotation = Quaternion.identity;
                 Renderer[] renderers = cloud.GetComponentsInChildren<Renderer>(true);

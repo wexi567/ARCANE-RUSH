@@ -87,42 +87,77 @@ namespace ArcaneRush
                     bool unsupported = source.shader == null || !source.shader.isSupported;
                     if (!gltfMaterial && !unsupported) continue;
 
-                    Texture baseMap = source.GetTexture("_BaseColorTexture");
-                    if (baseMap == null) baseMap = source.GetTexture("_BaseColorMap");
-                    if (baseMap == null) baseMap = source.GetTexture("_BaseMap");
-                    if (baseMap == null) baseMap = source.GetTexture("_MainTex");
-                    if (baseMap == null) baseMap = source.mainTexture;
+                    // glTFast shader property names vary by package version. Query the actual
+                    // properties first instead of calling GetTexture on missing property names.
+                    string sourceBaseTextureProperty = null;
+                    string[] textureProperties = source.GetTexturePropertyNames();
+                    string[] preferredBaseProperties = { "_MainTex", "_BaseMap", "_BaseColorTexture", "_BaseColorMap" };
+                    foreach (string preferred in preferredBaseProperties)
+                    {
+                        if (!source.HasProperty(preferred)) continue;
+                        sourceBaseTextureProperty = preferred;
+                        break;
+                    }
+                    if (sourceBaseTextureProperty == null)
+                    {
+                        foreach (string property in textureProperties)
+                        {
+                            if (source.GetTexture(property) == null) continue;
+                            sourceBaseTextureProperty = property;
+                            break;
+                        }
+                    }
 
+                    Texture baseMap = sourceBaseTextureProperty != null
+                        ? source.GetTexture(sourceBaseTextureProperty)
+                        : null;
                     Color baseColor = Color.white;
-                    if (source.HasProperty("_BaseColorFactor")) baseColor = source.GetColor("_BaseColorFactor");
+                    if (source.HasProperty("_Color")) baseColor = source.GetColor("_Color");
                     else if (source.HasProperty("_BaseColor")) baseColor = source.GetColor("_BaseColor");
-                    else if (source.HasProperty("_ColorFactor")) baseColor = source.GetColor("_ColorFactor");
-                    else if (source.HasProperty("_Color")) baseColor = source.GetColor("_Color");
+                    else if (source.HasProperty("_BaseColorFactor")) baseColor = source.GetColor("_BaseColorFactor");
 
                     Material compatible = new Material(litShader);
                     compatible.name = source.name + " | ARCANE URP material";
                     if (compatible.HasProperty("_BaseColor")) compatible.SetColor("_BaseColor", baseColor);
                     if (compatible.HasProperty("_Color")) compatible.SetColor("_Color", baseColor);
-                    if (compatible.HasProperty("_BaseMap") && baseMap != null) compatible.SetTexture("_BaseMap", baseMap);
-                    if (compatible.HasProperty("_MainTex") && baseMap != null) compatible.SetTexture("_MainTex", baseMap);
-                    compatible.mainTexture = baseMap;
-
-                    Texture normalMap = source.GetTexture("_NormalTexture");
-                    if (normalMap == null) normalMap = source.GetTexture("_NormalMap");
-                    if (normalMap == null) normalMap = source.GetTexture("_BumpMap");
-                    if (normalMap != null && compatible.HasProperty("_BumpMap"))
+                    if (baseMap != null)
                     {
-                        compatible.SetTexture("_BumpMap", normalMap);
-                        compatible.EnableKeyword("_NORMALMAP");
+                        if (compatible.HasProperty("_BaseMap")) compatible.SetTexture("_BaseMap", baseMap);
+                        if (compatible.HasProperty("_MainTex")) compatible.SetTexture("_MainTex", baseMap);
+                        compatible.mainTexture = baseMap;
+                        Vector2 tiling = source.GetTextureScale(sourceBaseTextureProperty);
+                        Vector2 offset = source.GetTextureOffset(sourceBaseTextureProperty);
+                        if (compatible.HasProperty("_BaseMap"))
+                        {
+                            compatible.SetTextureScale("_BaseMap", tiling);
+                            compatible.SetTextureOffset("_BaseMap", offset);
+                        }
                     }
 
-                    Texture emissionMap = source.GetTexture("_EmissiveTexture");
-                    if (emissionMap == null) emissionMap = source.GetTexture("_EmissiveMap");
-                    if (emissionMap == null) emissionMap = source.GetTexture("_EmissionMap");
-                    if (emissionMap != null && compatible.HasProperty("_EmissionMap"))
+                    string[] normalProperties = { "_BumpMap", "_NormalMap", "_NormalTexture" };
+                    foreach (string property in normalProperties)
                     {
-                        compatible.SetTexture("_EmissionMap", emissionMap);
-                        compatible.EnableKeyword("_EMISSION");
+                        if (!source.HasProperty(property)) continue;
+                        Texture normalMap = source.GetTexture(property);
+                        if (normalMap != null && compatible.HasProperty("_BumpMap"))
+                        {
+                            compatible.SetTexture("_BumpMap", normalMap);
+                            compatible.EnableKeyword("_NORMALMAP");
+                        }
+                        break;
+                    }
+
+                    string[] emissionProperties = { "_EmissionMap", "_EmissiveMap", "_EmissiveTexture" };
+                    foreach (string property in emissionProperties)
+                    {
+                        if (!source.HasProperty(property)) continue;
+                        Texture emissionMap = source.GetTexture(property);
+                        if (emissionMap != null && compatible.HasProperty("_EmissionMap"))
+                        {
+                            compatible.SetTexture("_EmissionMap", emissionMap);
+                            compatible.EnableKeyword("_EMISSION");
+                        }
+                        break;
                     }
 
                     materials[i] = compatible;
