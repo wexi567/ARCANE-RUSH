@@ -57,6 +57,8 @@ REQUIRED_FILES = [
     "Assets/Scripts/UI/GameSettings.cs",
     "Assets/Scripts/UI/GameKeyBindings.cs",
     "Assets/Scripts/UI/KeyBindingsPanelUI.cs",
+    "Assets/Scripts/UI/GameKeyBindings.cs.meta",
+    "Assets/Scripts/UI/KeyBindingsPanelUI.cs.meta",
     "Assets/Scripts/UI/SettingsPanelUI.cs",
     "Assets/Scripts/UI/MainMenuController.cs",
     "Assets/Scripts/Training/TrainingDummy.cs",
