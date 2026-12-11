@@ -54,6 +54,7 @@ REQUIRED_FILES = [
     "Assets/Art/ImportedDesktopModels/Effects/fireball.glb",
     "Assets/Art/ImportedDesktopModels/Effects/toxic.glb",
     "Assets/Art/ImportedDesktopModels/Maps/BreezeIsland2_Draco.glb",
+    "Assets/Art/ImportedDesktopModels/Maps/ATTRIBUTION.txt",
     "Assets/Scripts/Player/PlayerAppearance.cs",
     "Assets/Scripts/Player/PlayerAppearance.cs.meta",
     "Assets/Scripts/Player/ThirdPersonMotor.cs",
@@ -88,6 +89,19 @@ for relative in REQUIRED_FILES:
     path = ROOT / relative
     if not path.is_file() or path.stat().st_size == 0:
         errors.append(f"Missing or empty required file: {relative}")
+
+attribution_path = ROOT / "Assets/Art/ImportedDesktopModels/Maps/ATTRIBUTION.txt"
+if attribution_path.is_file():
+    attribution = attribution_path.read_text(encoding="utf-8")
+    for marker in ("cubical.xyz", "xBayani", "Sketchfab", "Creative Commons Attribution", "0e3df03e900640788b3c2657d8bcddcb"):
+        if marker not in attribution:
+            errors.append(f"Breeze Island 2 attribution is missing required credit: {marker}")
+
+menu_path = ROOT / "Assets/Scripts/UI/MainMenuController.cs"
+if menu_path.is_file():
+    menu_source = menu_path.read_text(encoding="utf-8")
+    if "ASSET CREDITS" not in menu_source or "cubical.xyz" not in menu_source or "Creative Commons Attribution" not in menu_source:
+        errors.append("Scrollable main-menu patch notes must display Breeze Island 2 attribution.")
 
 manifest_path = ROOT / "Packages/manifest.json"
 if manifest_path.is_file():
