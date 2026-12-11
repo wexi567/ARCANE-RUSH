@@ -38,8 +38,8 @@ namespace ArcaneRush
 
         private void Update()
         {
-            if (Time.timeScale <= 0f) return;
-            if (Input.GetKeyDown(KeyCode.Q))
+            if (Time.timeScale <= 0f || PauseMenu.GameplayInputBlocked) return;
+            if (Input.GetKeyDown(GameKeyBindings.Get(GameAction.SpellWheel)))
             {
                 isOpen = true;
                 editingSecondary = Input.GetKey(KeyCode.LeftAlt);
@@ -57,7 +57,7 @@ namespace ArcaneRush
                 float scroll = Input.mouseScrollDelta.y;
                 if (scroll > 0f) Select(selectedIndex - 1, editingSecondary);
                 if (scroll < 0f) Select(selectedIndex + 1, editingSecondary);
-                if (Input.GetKeyUp(KeyCode.Q)) isOpen = false;
+                if (Input.GetKeyUp(GameKeyBindings.Get(GameAction.SpellWheel))) isOpen = false;
                 return;
             }
 
@@ -71,7 +71,7 @@ namespace ArcaneRush
             if (Input.GetKeyDown(KeyCode.F3)) Select(2, true);
             if (Input.GetKeyDown(KeyCode.F4)) Select(3, true);
             if (Input.GetKeyDown(KeyCode.F5)) Select(4, true);
-            if (Input.GetKeyDown(KeyCode.B)) caster.Blink();
+            if (Input.GetKeyDown(GameKeyBindings.Get(GameAction.Blink))) caster.Blink();
         }
 
         private void Select(int index, bool secondary)
@@ -137,7 +137,7 @@ namespace ArcaneRush
                 }
 
                 GUI.Label(new Rect(cx - 195f, cy + 112f, 390f, 24f), "LMB  PRIMARY SPELL     RMB  SECONDARY SPELL", hintStyle);
-                GUI.Label(new Rect(cx - 195f, cy + 139f, 390f, 24f), "Hold ALT + Q for secondary  •  Release Q to close", hintStyle);
+                GUI.Label(new Rect(cx - 195f, cy + 139f, 390f, 24f), "Hold ALT + "+ GameKeyBindings.Get(GameAction.SpellWheel) +" for secondary  •  Release to close", hintStyle);
                 return;
             }
 
@@ -150,7 +150,7 @@ namespace ArcaneRush
             GUI.Label(new Rect(24f, Screen.height - 60f, 520f, 24f),
                 "RMB  " + caster.SecondaryElement.ToString().ToUpperInvariant() + "     " + CooldownLabel(caster.SecondaryCooldownRemaining), itemStyle);
             GUI.Label(new Rect(24f, Screen.height - 32f, 540f, 22f),
-                "Q  PRIMARY GAUNTLET  •  ALT+Q  SECONDARY  •  B  BLINK", hintStyle);
+                GameKeyBindings.Get(GameAction.SpellWheel) + "  PRIMARY GAUNTLET  •  ALT+" + GameKeyBindings.Get(GameAction.SpellWheel) + "  SECONDARY  •  " + GameKeyBindings.Get(GameAction.Blink) + "  BLINK", hintStyle);
         }
     }
 }
