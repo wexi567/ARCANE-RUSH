@@ -40,6 +40,20 @@ namespace ArcaneRush
         private void Update()
         {
             if (!waitingFor.HasValue || Time.unscaledTime < captureAfter) return;
+            if (waitingFor.Value == GameAction.PrimarySpell && Input.GetMouseButtonDown(0))
+            {
+                GameKeyBindings.Set(waitingFor.Value, KeyCode.Mouse0);
+                RefreshLabel(waitingFor.Value); waitingFor = null;
+                if (status != null) status.text = "Binding saved.";
+                return;
+            }
+            if (waitingFor.Value == GameAction.SecondarySpell && Input.GetMouseButtonDown(1))
+            {
+                GameKeyBindings.Set(waitingFor.Value, KeyCode.Mouse1);
+                RefreshLabel(waitingFor.Value); waitingFor = null;
+                if (status != null) status.text = "Binding saved.";
+                return;
+            }
             foreach (KeyCode key in Enum.GetValues(typeof(KeyCode)))
             {
                 if (key == KeyCode.None || key == KeyCode.Escape || key == KeyCode.Print || key == KeyCode.Menu || key == KeyCode.Pause) continue;
