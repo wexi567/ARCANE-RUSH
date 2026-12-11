@@ -47,6 +47,7 @@ namespace ArcaneRush
         {
             if (Vector3.Distance(origin, transform.position + Vector3.up * 1.4f) > 5f) return;
             direction = direction.sqrMagnitude > .01f ? direction.normalized : transform.forward;
+            int safeElement = Mathf.Clamp(element, 0, 5);
             projectiles.Add(new ProjectileState
             {
                 Position = origin + direction * 1.1f,
@@ -54,9 +55,9 @@ namespace ArcaneRush
                 Speed = Mathf.Clamp(speed, 5f, 45f),
                 Damage = Mathf.Clamp(damage, 1f, 80f),
                 Remaining = 5f,
-                Element = Mathf.Clamp(element, 0, 5)
+                Element = safeElement
             });
-            SpawnProjectileClientRpc(origin, direction, element, speed);
+            SpawnProjectileClientRpc(origin, direction, safeElement, speed);
         }
 
         [ServerRpc]
@@ -67,9 +68,14 @@ namespace ArcaneRush
             Vector3 point = origin + direction * 11f;
             if (Physics.Raycast(origin, direction, out RaycastHit hit, 42f)) point = hit.point;
 
-            float radius = element == (int)SpellElement.Stone ? 2.6f : 4.2f;
-            float damage = element == (int)SpellElement.Lightning ? 18f : 12f;
-            float duration = element == (int)SpellElement.Stone ? 2f : 3.5f;
+            float radius = element == (int)SpellElement.Toxic ? 5.2f :
+                element == (int)SpellElement.Stone ? 2.6f :
+                element == (int)SpellElement.Lightning ? 3.6f : 4.2f;
+            float damage = element == (int)SpellElement.Toxic ? 18f :
+                element == (int)SpellElement.Lightning ? 18f : 12f;
+            float duration = element == (int)SpellElement.Toxic ? 5.2f :
+                element == (int)SpellElement.Stone ? 2f : 3.5f;
+            int safeElement = Mathf.Clamp(element, 0, 5);
             fields.Add(new FieldState
             {
                 Position = point,
@@ -77,9 +83,9 @@ namespace ArcaneRush
                 Damage = damage,
                 Remaining = duration,
                 Tick = .1f,
-                Element = Mathf.Clamp(element, 0, 4)
+                Element = safeElement
             });
-            SpawnFieldClientRpc(point, element, radius, duration);
+            SpawnFieldClientRpc(point, safeElement, radius, duration);
         }
 
         private void Update()
