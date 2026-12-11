@@ -195,7 +195,7 @@ if spell_path.is_file():
 wheel_path = ROOT / "Assets/Scripts/Magic/SpellWheel.cs"
 if wheel_path.is_file():
     wheel_source = wheel_path.read_text(encoding="utf-8")
-    for marker in ("SpellElement", "KeyCode.Q", "KeyCode.LeftAlt", "KeyCode.F1", "KeyCode.F5", "CooldownLabel", "ConfigureUiAssets"):
+    for marker in ("SpellElement", "GameAction.SpellWheel", "KeyCode.LeftAlt", "KeyCode.F1", "KeyCode.F5", "CooldownLabel", "ConfigureUiAssets"):
         if marker not in wheel_source:
             errors.append(f"Elemental gauntlet selector is missing: {marker}")
 
