@@ -18,6 +18,13 @@ namespace ArcaneRush
         private GameObject multiplayerPanel;
         private GameObject createRoomPanel;
         private GameObject joinRoomPanel;
+        private GameObject characterSelectPanel;
+        private InputField nicknameInput;
+        private Text characterSelectionStatus;
+        private Text selectedCharacterLabel;
+        private int selectedCharacterIndex;
+        private Action pendingStartAction;
+        private Action characterSelectionBackAction;
         private InputField createNameInput;
         private InputField createPasswordInput;
         private InputField createMaxPlayersInput;
@@ -43,6 +50,8 @@ namespace ArcaneRush
             multiplayer = ArcaneMultiplayerManager.EnsureExists();
             multiplayer.StatusChanged += SetMultiplayerStatus;
             CreateUi();
+            selectedCharacterIndex = Mathf.Clamp(PlayerPrefs.GetInt(PlayerAppearance.CharacterPreferenceKey, 0), 0, 1);
+            UpdateCharacterPreview();
         }
 
         private void LateUpdate()
@@ -56,6 +65,12 @@ namespace ArcaneRush
         {
             if (showcaseCharacter != null)
                 showcaseCharacter.Rotate(Vector3.up, 12f * Time.deltaTime, Space.World);
+            if (Input.GetKeyDown(KeyCode.Escape) && characterSelectPanel != null && characterSelectPanel.activeSelf)
+            {
+                if (characterSelectionBackAction != null) characterSelectionBackAction.Invoke();
+                else ShowMainPanel();
+                return;
+            }
             if (Input.GetKeyDown(KeyCode.Escape) &&
                 ((controlsPanel != null && controlsPanel.activeSelf) ||
                  (settingsPanel != null && settingsPanel.activeSelf) ||
@@ -132,6 +147,20 @@ namespace ArcaneRush
                 22, new Vector2(0, 30), new Vector2(520, 360), new Color(.8f, .88f, .98f));
             AddButton(controlsPanel.transform, "BACK", new Vector2(0, -230), ShowMainPanel);
             controlsPanel.SetActive(false);
+
+            characterSelectPanel = CreateCard(canvas.transform, new Vector2(.24f, .5f), new Vector2(600, 720), "Character selection panel");
+            AddText(characterSelectPanel.transform, "CHOOSE YOUR CHARACTER", 38, new Vector2(0, 255), new Vector2(520, 70), Color.white);
+            AddText(characterSelectPanel.transform, "THIS APPEARANCE WILL BE SHARED WITH EVERY PLAYER", 15, new Vector2(0, 205), new Vector2(520, 30), new Color(.55f, .78f, 1f));
+            AddText(characterSelectPanel.transform, "NICKNAME (2-16 CHARACTERS)", 16, new Vector2(0, 150), new Vector2(440, 28), new Color(.68f, .8f, .94f));
+            nicknameInput = AddInputField(characterSelectPanel.transform, "Nickname", new Vector2(0, 105), false, false);
+            nicknameInput.characterLimit = 16;
+            AddButton(characterSelectPanel.transform, "MAIN CHARACTER", new Vector2(0, 20), () => SelectCharacter(0));
+            AddButton(characterSelectPanel.transform, "ALTERNATIVE CHARACTER", new Vector2(0, -60), () => SelectCharacter(1));
+            selectedCharacterLabel = AddTextElement(characterSelectPanel.transform, "SELECTED: MAIN CHARACTER", 17, new Vector2(0, -135), new Vector2(500, 32), new Color(.45f, .85f, 1f));
+            characterSelectionStatus = AddTextElement(characterSelectPanel.transform, string.Empty, 15, new Vector2(0, -175), new Vector2(500, 30), new Color(1f, .42f, .38f));
+            AddButton(characterSelectPanel.transform, "CONTINUE", new Vector2(0, -235), ConfirmCharacterSelection);
+            AddButton(characterSelectPanel.transform, "BACK", new Vector2(0, -310), ShowMainPanel);
+            characterSelectPanel.SetActive(false);
         }
 
         private void CreatePatchNotes(Transform canvas)
@@ -156,7 +185,7 @@ namespace ArcaneRush
             content.anchorMax = new Vector2(1f, 1f);
             content.pivot = new Vector2(.5f, 1f);
             content.anchoredPosition = Vector2.zero;
-            content.sizeDelta = new Vector2(0f, 1120f);
+            content.sizeDelta = new Vector2(0f, 1320f);
 
             GameObject notesObject = new GameObject("Patch notes | Text", typeof(RectTransform), typeof(Text));
             notesObject.transform.SetParent(contentObject.transform, false);
@@ -174,6 +203,11 @@ namespace ArcaneRush
             notes.verticalOverflow = VerticalWrapMode.Overflow;
             notes.raycastTarget = false;
             notes.text =
+                "v140 — MAP, CHARACTERS & TOXIC MAGIC\n" +
+                "• Added Breeze Island 2 as the playable terrain with mesh collision.\n" +
+                "• Added main/alternative character selection and network-synced nicknames.\n" +
+                "• Added the green toxic-cloud gauntlet and imported fireball model.\n" +
+                "• Host and clients now initialize the same local pause menu.\n\n" +
                 "v136 — GAMEPLAY\n" +
                 "• Added health bars and floating damage numbers.\n" +
                 "• Added configurable gameplay key bindings.\n" +
@@ -185,6 +219,10 @@ namespace ArcaneRush
                 "v125 — SPELLS & CAMERA\n" +
                 "• Enlarged the 3D fireball and improved its impact/trail effects.\n" +
                 "• Added the centered aiming reticle and camera mode switching.\n\n" +
+                "ASSET CREDITS\n" +
+                "Breeze Island 2 - Minecraft by cubical.xyz, based on the original map by xBayani.\n" +
+                "Source: Sketchfab — https://sketchfab.com/3d-models/breeze-island-2-minecraft-0e3df03e900640788b3c2657d8bcddcb\n" +
+                "License: Creative Commons Attribution (CC BY). The map was compressed for Unity import.\n\n" +
                 "Use the mouse wheel over this panel to scroll through older notes.";
 
             ScrollRect scroll = panel.AddComponent<ScrollRect>();
@@ -300,6 +338,7 @@ namespace ArcaneRush
 
         private void ShowMultiplayer()
         {
+            if (characterSelectPanel != null) characterSelectPanel.SetActive(false);
             mainPanel.SetActive(false);
             controlsPanel.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(false);
@@ -310,6 +349,7 @@ namespace ArcaneRush
 
         private void ShowCreateRoom()
         {
+            if (characterSelectPanel != null) characterSelectPanel.SetActive(false);
             multiplayerPanel.SetActive(false);
             createRoomPanel.SetActive(true);
             joinRoomPanel.SetActive(false);
@@ -318,34 +358,52 @@ namespace ArcaneRush
 
         private void ShowJoinRoom()
         {
+            if (characterSelectPanel != null) characterSelectPanel.SetActive(false);
             multiplayerPanel.SetActive(false);
             createRoomPanel.SetActive(false);
             joinRoomPanel.SetActive(true);
             SetMultiplayerStatus("Wpisz dokładną nazwę pokoju i hasło hosta.");
         }
 
-        private void CreateRoom()
+        private bool TryGetRoomSettings(out string roomName, out string password, out int maxPlayers)
         {
-            string roomName = createNameInput != null ? createNameInput.text.Trim() : string.Empty;
-            string password = createPasswordInput != null ? createPasswordInput.text : string.Empty;
+            roomName = createNameInput != null ? createNameInput.text.Trim() : string.Empty;
+            password = createPasswordInput != null ? createPasswordInput.text : string.Empty;
             int.TryParse(createMaxPlayersInput != null ? createMaxPlayersInput.text : string.Empty,
-                NumberStyles.Integer, CultureInfo.InvariantCulture, out int maxPlayers);
+                NumberStyles.Integer, CultureInfo.InvariantCulture, out maxPlayers);
 
             if (roomName.Length < 3 || roomName.Length > 32)
             {
                 SetMultiplayerStatus("Nazwa pokoju musi mieć od 3 do 32 znaków.");
-                return;
+                return false;
             }
             if (password.Length < 4 || password.Length > 64)
             {
                 SetMultiplayerStatus("Hasło musi mieć od 4 do 64 znaków.");
-                return;
+                return false;
             }
             if (maxPlayers < 2 || maxPlayers > 8)
             {
                 SetMultiplayerStatus("Limit graczy musi wynosić od 2 do 8.");
+                return false;
+            }
+            return true;
+        }
+
+        private void CreateRoom()
+        {
+            if (!TryGetRoomSettings(out _, out _, out _)) return;
+            ShowCharacterSelection(CreateRoomAfterCharacterSelection, ShowCreateRoom);
+        }
+
+        private void CreateRoomAfterCharacterSelection()
+        {
+            if (!TryGetRoomSettings(out string roomName, out string password, out int maxPlayers))
+            {
+                ShowCreateRoom();
                 return;
             }
+            ShowCreateRoom();
             if (multiplayer == null)
             {
                 multiplayer = ArcaneMultiplayerManager.EnsureExists();
@@ -359,7 +417,98 @@ namespace ArcaneRush
 
         private void JoinRoom()
         {
-            multiplayer.JoinRoom(joinNameInput.text, joinPasswordInput.text);
+            if (joinNameInput == null || joinNameInput.text.Trim().Length < 3 ||
+                joinPasswordInput == null || joinPasswordInput.text.Length < 4)
+            {
+                SetMultiplayerStatus("Wpisz nazwę pokoju i hasło hosta.");
+                return;
+            }
+            ShowCharacterSelection(JoinRoomAfterCharacterSelection, ShowJoinRoom);
+        }
+
+        private void JoinRoomAfterCharacterSelection()
+        {
+            ShowJoinRoom();
+            if (multiplayer == null)
+            {
+                multiplayer = ArcaneMultiplayerManager.EnsureExists();
+                multiplayer.StatusChanged += SetMultiplayerStatus;
+            }
+            multiplayer.JoinRoom(joinNameInput.text.Trim(), joinPasswordInput.text);
+        }
+
+        private void ShowCharacterSelection(Action startAction, Action backAction)
+        {
+            pendingStartAction = startAction;
+            characterSelectionBackAction = backAction;
+            mainPanel.SetActive(false);
+            controlsPanel.SetActive(false);
+            if (settingsPanel != null) settingsPanel.SetActive(false);
+            if (multiplayerPanel != null) multiplayerPanel.SetActive(false);
+            if (createRoomPanel != null) createRoomPanel.SetActive(false);
+            if (joinRoomPanel != null) joinRoomPanel.SetActive(false);
+            nicknameInput.text = PlayerPrefs.GetString(PlayerAppearance.NicknamePreferenceKey, "Player");
+            characterSelectionStatus.text = string.Empty;
+            selectedCharacterIndex = Mathf.Clamp(PlayerPrefs.GetInt(PlayerAppearance.CharacterPreferenceKey, selectedCharacterIndex), 0, 1);
+            SelectCharacter(selectedCharacterIndex);
+            characterSelectPanel.SetActive(true);
+        }
+
+        private void SelectCharacter(int index)
+        {
+            selectedCharacterIndex = Mathf.Clamp(index, 0, 1);
+            if (selectedCharacterLabel != null)
+                selectedCharacterLabel.text = selectedCharacterIndex == 1
+                    ? "SELECTED: ALTERNATIVE CHARACTER"
+                    : "SELECTED: MAIN CHARACTER";
+            UpdateCharacterPreview();
+        }
+
+        private void ConfirmCharacterSelection()
+        {
+            string nickname = nicknameInput != null ? nicknameInput.text.Trim() : string.Empty;
+            if (nickname.Length < 2 || nickname.Length > 16)
+            {
+                characterSelectionStatus.text = "Nickname must contain 2-16 characters.";
+                return;
+            }
+
+            PlayerPrefs.SetInt(PlayerAppearance.CharacterPreferenceKey, selectedCharacterIndex);
+            PlayerPrefs.SetString(PlayerAppearance.NicknamePreferenceKey, PlayerAppearance.SanitizeNickname(nickname));
+            PlayerPrefs.Save();
+
+            Action startAction = pendingStartAction;
+            pendingStartAction = null;
+            characterSelectionBackAction = null;
+            characterSelectPanel.SetActive(false);
+            if (startAction != null) startAction.Invoke();
+        }
+
+        private void UpdateCharacterPreview()
+        {
+            if (showcaseCharacter == null) return;
+            foreach (Renderer renderer in showcaseCharacter.GetComponentsInChildren<Renderer>(true))
+                if (renderer != null) renderer.enabled = false;
+
+            Transform previous = showcaseCharacter.Find("Character selection preview");
+            if (previous != null) Destroy(previous.gameObject);
+
+            string resourcePath = selectedCharacterIndex == 1
+                ? "Characters/AlternativeCharacter"
+                : "Characters/MainCharacter";
+            GameObject prefab = Resources.Load<GameObject>(resourcePath);
+            if (prefab == null)
+            {
+                if (characterSelectionStatus != null)
+                    characterSelectionStatus.text = "Character preview is unavailable; the model will be checked at build time.";
+                return;
+            }
+
+            GameObject preview = Instantiate(prefab, showcaseCharacter, false);
+            preview.name = "Character selection preview";
+            preview.transform.localPosition = Vector3.zero;
+            preview.transform.localRotation = Quaternion.identity;
+            PlayerAppearance.NormalizeVisual(preview, 2.1f);
         }
 
         private GameObject CreateCard(Transform parent, Vector2 anchor, Vector2 size, string name)
@@ -430,6 +579,7 @@ namespace ArcaneRush
 
         private void ShowControls()
         {
+            if (characterSelectPanel != null) characterSelectPanel.SetActive(false);
             mainPanel.SetActive(false);
             controlsPanel.SetActive(true);
             if (settingsPanel != null) settingsPanel.SetActive(false);
@@ -440,6 +590,7 @@ namespace ArcaneRush
 
         private void ShowSettings()
         {
+            if (characterSelectPanel != null) characterSelectPanel.SetActive(false);
             mainPanel.SetActive(false);
             controlsPanel.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(true);
@@ -451,6 +602,9 @@ namespace ArcaneRush
         private void ShowMainPanel()
         {
             GameSettings.Save();
+            if (characterSelectPanel != null) characterSelectPanel.SetActive(false);
+            pendingStartAction = null;
+            characterSelectionBackAction = null;
             controlsPanel.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(false);
             if (multiplayerPanel != null) multiplayerPanel.SetActive(false);
@@ -464,7 +618,12 @@ namespace ArcaneRush
             if (multiplayer != null) multiplayer.StatusChanged -= SetMultiplayerStatus;
         }
 
-        private static void Play()
+        private void Play()
+        {
+            ShowCharacterSelection(LoadSingleplayer, ShowMainPanel);
+        }
+
+        private void LoadSingleplayer()
         {
             Time.timeScale = 1f;
             SceneManager.LoadScene("PrototypeArena");

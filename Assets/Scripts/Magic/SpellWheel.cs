@@ -7,7 +7,7 @@ namespace ArcaneRush
     {
         private static readonly SpellElement[] Elements =
         {
-            SpellElement.Fire, SpellElement.Frost, SpellElement.Lightning, SpellElement.Wind, SpellElement.Stone
+            SpellElement.Fire, SpellElement.Frost, SpellElement.Lightning, SpellElement.Wind, SpellElement.Stone, SpellElement.Toxic
         };
 
         private SpellCaster caster;
@@ -66,11 +66,13 @@ namespace ArcaneRush
             if (Input.GetKeyDown(KeyCode.Alpha3)) Select(2, false);
             if (Input.GetKeyDown(KeyCode.Alpha4)) Select(3, false);
             if (Input.GetKeyDown(KeyCode.Alpha5)) Select(4, false);
+            if (Input.GetKeyDown(KeyCode.Alpha6)) Select(5, false);
             if (Input.GetKeyDown(KeyCode.F1)) Select(0, true);
             if (Input.GetKeyDown(KeyCode.F2)) Select(1, true);
             if (Input.GetKeyDown(KeyCode.F3)) Select(2, true);
             if (Input.GetKeyDown(KeyCode.F4)) Select(3, true);
             if (Input.GetKeyDown(KeyCode.F5)) Select(4, true);
+            if (Input.GetKeyDown(KeyCode.F6)) Select(5, true);
             if (Input.GetKeyDown(GameKeyBindings.Get(GameAction.Blink))) caster.Blink();
         }
 

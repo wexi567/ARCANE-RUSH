@@ -16,12 +16,22 @@ namespace ArcaneRush
         private GameObject settingsPanel;
         private GameObject keyBindingsPanel;
         private bool paused;
+        private bool initialized;
         public static bool GameplayInputBlocked { get; private set; }
 
         public void ConfigureUiAssets(Sprite panel, Sprite button) { panelSprite = panel; buttonSprite = button; }
 
         private void Start()
         {
+            // Network players initialize this menu only after ownership is known.
+            if (GetComponent<NetworkObject>() != null) return;
+            InitializeForLocalPlayer();
+        }
+
+        public void InitializeForLocalPlayer()
+        {
+            if (initialized) return;
+            initialized = true;
             GameSettings.Apply();
             CreateUi();
             SetPaused(false);
@@ -80,7 +90,7 @@ namespace ArcaneRush
             controlsPanel = CreateCard(overlay.transform, "Controls panel");
             AddText(controlsPanel.transform, "CONTROLS", 38, new Vector2(0, 205), new Vector2(540, 70), Color.white);
             AddText(controlsPanel.transform,
-                "W A S D     MOVE\nSHIFT       SPRINT\nSPACE       JUMP / DOUBLE JUMP\nCTRL        DODGE ROLL\nMOUSE       AIM / CAMERA\nSCROLL UP   FIRST PERSON\nSCROLL DOWN THIRD PERSON\nCENTER DOT  SPELL AIM\nLMB         PRIMARY SPELL\nRMB         SECONDARY SPELL\nQ + WHEEL   PRIMARY GAUNTLET\nALT + Q     SECONDARY GAUNTLET\n1-5         QUICK PRIMARY SELECT\nF1-F5       QUICK SECONDARY SELECT\nB           BLINK",
+                "W A S D     MOVE\nSHIFT       SPRINT\nSPACE       JUMP / DOUBLE JUMP\nCTRL        DODGE ROLL\nMOUSE       AIM / CAMERA\nSCROLL UP   FIRST PERSON\nSCROLL DOWN THIRD PERSON\nCENTER DOT  SPELL AIM\nLMB         PRIMARY SPELL\nRMB         SECONDARY SPELL\nQ + WHEEL   PRIMARY GAUNTLET\nALT + Q     SECONDARY GAUNTLET\n1-6         QUICK PRIMARY SELECT\nF1-F6       QUICK SECONDARY SELECT\nB           BLINK",
                 19, new Vector2(0, 15), new Vector2(540, 340), new Color(.78f, .87f, .98f));
             AddButton(controlsPanel.transform, "BACK", new Vector2(0, -205), ShowMainPanel);
             controlsPanel.SetActive(false);

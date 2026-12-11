@@ -13,6 +13,12 @@ public static class PrototypeArenaBuilder
     private const string Elements = "Assets/Art/ThirdParty/Quaternius/3DCardKitFantasy/";
     private const string WizardPath = "Assets/Art/ThirdParty/Quaternius/UltimateAnimatedCharacter/wizard.glb";
     private const string Kenney = "Assets/Art/ThirdParty/KenneyCastleKit/Models/";
+    private const string ImportedModels = "Assets/Art/ImportedDesktopModels/";
+    private const string MainCharacterModelPath = ImportedModels + "Characters/MainCharacter.glb";
+    private const string AlternativeCharacterModelPath = ImportedModels + "Characters/AlternativeCharacter.glb";
+    private const string FireballModelPath = ImportedModels + "Effects/fireball.glb";
+    private const string ToxicCloudModelPath = ImportedModels + "Effects/toxic.glb";
+    private const string BreezeIslandModelPath = ImportedModels + "Maps/BreezeIsland2_Draco.glb";
     private static Material kenneyMaterial;
 
     [MenuItem("ARCANE RUSH/Create Prototype Arena")]
@@ -37,12 +43,19 @@ public static class PrototypeArenaBuilder
         EnsureImportedModel(Village + "well.glb");
         EnsureImportedModel(Village + "bonfire-lit.glb");
         EnsureImportedModel("Assets/Art/ThirdParty/Quaternius/FantasyProps/dummy.glb");
+        if (File.Exists(MainCharacterModelPath)) EnsureImportedModel(MainCharacterModelPath);
+        if (File.Exists(AlternativeCharacterModelPath)) EnsureImportedModel(AlternativeCharacterModelPath);
+        if (File.Exists(FireballModelPath)) EnsureImportedModel(FireballModelPath);
+        if (File.Exists(ToxicCloudModelPath)) EnsureImportedModel(ToxicCloudModelPath);
+        if (File.Exists(BreezeIslandModelPath)) EnsureImportedModel(BreezeIslandModelPath);
+        CreateCharacterPrefabs();
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         kenneyMaterial = CreateKenneyMaterial();
 
         CreateNetworkPlayerPrefab();
         CreateFloorTilePrefab();
-        BuildAssetBasedFloor();
+        bool hasBreezeIsland = BuildBreezeIsland();
+        if (!hasBreezeIsland) BuildAssetBasedFloor();
         BuildFortress();
         BuildVillageSetDressing();
         BuildParkourRoutes();
@@ -86,6 +99,84 @@ public static class PrototypeArenaBuilder
         Object.DestroyImmediate(tile);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+    }
+
+    private static void CreateCharacterPrefabs()
+    {
+        Directory.CreateDirectory("Assets/Resources/Characters");
+        CreateCharacterPrefab(MainCharacterModelPath, "Assets/Resources/Characters/MainCharacter.prefab");
+        CreateCharacterPrefab(AlternativeCharacterModelPath, "Assets/Resources/Characters/AlternativeCharacter.prefab");
+    }
+
+    private static void CreateCharacterPrefab(string modelPath, string prefabPath)
+    {
+        if (!File.Exists(modelPath)) return;
+        EnsureImportedModel(modelPath);
+        GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+        if (source == null || CountRenderers(source) == 0)
+            throw new System.InvalidOperationException("Character model did not import visible geometry: " + modelPath);
+
+        GameObject instance = Object.Instantiate(source);
+        instance.name = Path.GetFileNameWithoutExtension(prefabPath);
+        if (instance.GetComponent<Animation>() == null) instance.AddComponent<Animation>();
+        GameObject saved = PrefabUtility.SaveAsPrefabAsset(instance, prefabPath);
+        Object.DestroyImmediate(instance);
+        if (saved == null)
+            throw new System.InvalidOperationException("Could not save character Resources prefab: " + prefabPath);
+        AssetDatabase.SaveAssets();
+    }
+
+    private static bool BuildBreezeIsland()
+    {
+        if (!File.Exists(BreezeIslandModelPath)) return false;
+        EnsureImportedModel(BreezeIslandModelPath);
+        GameObject map = Spawn(BreezeIslandModelPath, "Breeze Island 2 | map", Vector3.zero, Vector3.one, 0f, true);
+        if (map == null) return false;
+
+        Bounds bounds = GetCombinedBounds(map);
+        float horizontalSize = Mathf.Max(bounds.size.x, bounds.size.z);
+        float scale = horizontalSize > .01f ? Mathf.Clamp(72f / horizontalSize, .01f, 10f) : 1f;
+        map.transform.localScale = Vector3.one * scale;
+        bounds = GetCombinedBounds(map);
+        map.transform.position += new Vector3(-bounds.center.x, 0f, -bounds.center.z);
+        Physics.SyncTransforms();
+
+        if (Physics.Raycast(new Vector3(0f, 500f, 0f), Vector3.down, out RaycastHit surface, 1000f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+            surface.transform.IsChildOf(map.transform))
+        {
+            map.transform.position += Vector3.up * -surface.point.y;
+        }
+
+        foreach (Renderer renderer in map.GetComponentsInChildren<Renderer>(true))
+        {
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+        }
+
+        Debug.Log("ARCANE RUSH: Breeze Island 2 imported as the playable map. Scale=" + scale +
+            ", bounds=" + GetCombinedBounds(map).size + ", renderers=" + CountRenderers(map) +
+            ", solid colliders=" + CountSolidColliders(map) + ".");
+        return CountRenderers(map) > 0 && CountSolidColliders(map) > 0;
+    }
+
+    private static Bounds GetCombinedBounds(GameObject root)
+    {
+        Renderer[] renderers = root != null ? root.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
+        if (renderers.Length == 0) return new Bounds(root != null ? root.transform.position : Vector3.zero, Vector3.one);
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+            if (renderers[i] != null) bounds.Encapsulate(renderers[i].bounds);
+        return bounds;
+    }
+
+    private static int CountSolidColliders(GameObject root)
+    {
+        if (root == null) return 0;
+        int count = 0;
+        foreach (Collider collider in root.GetComponentsInChildren<Collider>(true))
+            if (collider != null && !collider.isTrigger) count++;
+        return count;
     }
 
     private static void BuildAssetBasedFloor()
@@ -293,6 +384,7 @@ public static class PrototypeArenaBuilder
         player.AddComponent<SpellWheel>();
         player.AddComponent<PauseMenu>();
         player.AddComponent<ArcaneRushUpdater>();
+        player.AddComponent<PlayerAppearance>();
         return player;
     }
 
@@ -301,13 +393,15 @@ public static class PrototypeArenaBuilder
         SpellCaster caster = player.GetComponent<SpellCaster>();
         if (caster == null) return;
 
-        GameObject fireball = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "1-fireball.glb");
+        GameObject fireball = AssetDatabase.LoadAssetAtPath<GameObject>(FireballModelPath);
+        if (fireball == null) fireball = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "1-fireball.glb");
+        GameObject toxicCloud = AssetDatabase.LoadAssetAtPath<GameObject>(ToxicCloudModelPath);
         GameObject frost = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "23-element-water.glb");
         GameObject lightning = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "21-element-lightning.glb");
         GameObject wind = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "22-element-air.glb");
         GameObject stone = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "25-element-earth.glb");
         GameObject wall = AssetDatabase.LoadAssetAtPath<GameObject>(Kenney + "wall.fbx");
-        GameObject[] projectiles = { fireball, frost, lightning, wind, stone };
+        GameObject[] projectiles = { fireball, frost, lightning, wind, stone, toxicCloud };
 
         Texture2D fire = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyParticlePack/fire_01.png");
         Texture2D frostTexture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyParticlePack/magic_01.png");
@@ -318,7 +412,7 @@ public static class PrototypeArenaBuilder
         Texture2D circle = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyParticlePack/circle_01.png");
         Texture2D spark = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyParticlePack/spark_01.png");
         Texture2D[] textures = { fire, frostTexture, lightningTexture, windTexture, stoneTexture, magic, circle, spark };
-        caster.ConfigureReadyAssets(projectiles, wall, textures);
+        caster.ConfigureReadyAssets(projectiles, wall, textures, toxicCloud);
 
         Transform castPoint = new GameObject("Spell cast point").transform;
         castPoint.SetParent(player.transform, false);
@@ -328,7 +422,7 @@ public static class PrototypeArenaBuilder
         Texture2D wheelPanel = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyUI/button_rectangle_border.png");
         Texture2D wheelButton = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyUI/button_rectangle_depth_flat.png");
         SpellWheel wheel = player.GetComponent<SpellWheel>();
-        if (wheel != null) wheel.ConfigureUiAssets(wheelPanel, wheelButton, new[] { fire, frostTexture, lightningTexture, windTexture, stoneTexture }, circle);
+        if (wheel != null) wheel.ConfigureUiAssets(wheelPanel, wheelButton, new[] { fire, frostTexture, lightningTexture, windTexture, stoneTexture, magic }, circle);
 
         Sprite panelSprite = ReadyAssetImporter.LoadSprite("Assets/Art/ThirdParty/KenneyUI/button_rectangle_border.png");
         Sprite buttonSprite = ReadyAssetImporter.LoadSprite("Assets/Art/ThirdParty/KenneyUI/button_rectangle_depth_flat.png");
@@ -372,31 +466,87 @@ public static class PrototypeArenaBuilder
 
     private static void ValidateGeneratedArena(GameObject player, Camera camera)
     {
-        GameObject[] tiles = Object.FindObjectsOfType<GameObject>();
-        int floorTiles = 0;
-        int visibleRenderers = 0;
-        int solidColliders = 0;
-        foreach (GameObject item in tiles)
+        GameObject island = GameObject.Find("Breeze Island 2 | map");
+        int islandRenderers = CountRenderers(island);
+        int islandColliders = CountSolidColliders(island);
+        if (island == null || islandRenderers == 0 || islandColliders == 0)
         {
-            if (item == null || item.name != "Imported stone path tile") continue;
-            floorTiles++;
-            foreach (Renderer renderer in item.GetComponentsInChildren<Renderer>(true))
-                if (renderer != null && renderer.enabled && renderer.GetComponent<MeshFilter>() != null)
-                    visibleRenderers++;
-            foreach (Collider collider in item.GetComponentsInChildren<Collider>(true))
-                if (collider != null && !collider.isTrigger)
-                    solidColliders++;
-        }
+            GameObject[] tiles = Object.FindObjectsOfType<GameObject>();
+            int floorTiles = 0;
+            int visibleRenderers = 0;
+            int solidColliders = 0;
+            foreach (GameObject item in tiles)
+            {
+                if (item == null || item.name != "Imported stone path tile") continue;
+                floorTiles++;
+                foreach (Renderer renderer in item.GetComponentsInChildren<Renderer>(true))
+                    if (renderer != null && renderer.enabled && renderer.GetComponent<MeshFilter>() != null)
+                        visibleRenderers++;
+                foreach (Collider collider in item.GetComponentsInChildren<Collider>(true))
+                    if (collider != null && !collider.isTrigger)
+                        solidColliders++;
+            }
 
-        if (floorTiles != 49 || visibleRenderers < 49 || solidColliders < 49)
-            throw new System.InvalidOperationException("Arena validation failed before build: floor tiles=" +
-                floorTiles + ", visible mesh renderers=" + visibleRenderers + ", solid colliders=" +
-                solidColliders + ". Expected 49 of each.");
+            if (floorTiles != 49 || visibleRenderers < 49 || solidColliders < 49)
+                throw new System.InvalidOperationException("Arena validation failed before build: Breeze Island 2 is unavailable and fallback floor tiles=" +
+                    floorTiles + ", visible mesh renderers=" + visibleRenderers + ", solid colliders=" +
+                    solidColliders + ". Expected 49 of each.");
+        }
         if (player == null || camera == null || camera.GetComponent<OrbitCamera>() == null)
             throw new System.InvalidOperationException("Arena validation failed: player or playable camera is missing.");
 
-        Debug.Log("ARCANE RUSH arena validation passed: 49 floor tiles, " + visibleRenderers +
-            " visible mesh renderers, " + solidColliders + " solid colliders, player and camera present.");
+        if (island != null && islandRenderers > 0 && islandColliders > 0)
+            ValidateWalkableMapSpawns(island);
+
+        Debug.Log(island != null && islandRenderers > 0 && islandColliders > 0
+            ? "ARCANE RUSH arena validation passed: Breeze Island 2 has visible mesh renderers, solid colliders and walkable player spawn surfaces, player and camera present."
+            : "ARCANE RUSH arena validation passed: fallback 49-tile floor, player and camera present.");
+    }
+
+    private static void ValidateWalkableMapSpawns(GameObject island)
+    {
+        Physics.SyncTransforms();
+        Vector3[] spawnPositions =
+        {
+            new Vector3(0f, 0f, -5f),
+            new Vector3(0f, 0f, 5f),
+            new Vector3(4f, 0f, 5f),
+            new Vector3(-4f, 0f, 8f),
+            new Vector3(0f, 0f, 8f),
+            new Vector3(4f, 0f, 8f),
+            new Vector3(-4f, 0f, 11f),
+            new Vector3(0f, 0f, 11f)
+        };
+
+        foreach (Vector3 spawn in spawnPositions)
+        {
+            RaycastHit[] hits = Physics.RaycastAll(
+                new Vector3(spawn.x, 500f, spawn.z),
+                Vector3.down,
+                1000f,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+
+            bool foundWalkableMapSurface = false;
+            float surfaceHeight = float.NegativeInfinity;
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.collider == null) continue;
+                Transform hitTransform = hit.collider.transform;
+                if (hitTransform != island.transform && !hitTransform.IsChildOf(island.transform)) continue;
+                if (hit.normal.y < .2f) continue;
+                foundWalkableMapSurface = true;
+                surfaceHeight = Mathf.Max(surfaceHeight, hit.point.y);
+            }
+
+            if (!foundWalkableMapSurface)
+                throw new System.InvalidOperationException(
+                    "Breeze Island 2 has no walkable collider surface below player spawn at X=" +
+                    spawn.x + ", Z=" + spawn.z + ".");
+
+            Debug.Log("Breeze Island 2 walkable spawn verified at X=" + spawn.x +
+                ", Z=" + spawn.z + ", surface Y=" + surfaceHeight + ".");
+        }
     }
 
     private static void CreateLighting()
