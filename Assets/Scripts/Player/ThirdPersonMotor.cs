@@ -45,7 +45,15 @@ namespace ArcaneRush
 
         private void Update()
         {
-            if (PauseMenu.GameplayInputBlocked)\n            {\n                planarVelocity = Vector3.zero;\n                verticalVelocity += gravity * Time.deltaTime;\n                controller.Move(Vector3.up * verticalVelocity * Time.deltaTime);\n                return;\n            }\n\n            if (transform.position.y < -12f)
+            if (PauseMenu.GameplayInputBlocked)
+            {
+                planarVelocity = Vector3.zero;
+                verticalVelocity += gravity * Time.deltaTime;
+                controller.Move(Vector3.up * verticalVelocity * Time.deltaTime);
+                return;
+            }
+
+            if (transform.position.y < -12f)
             {
                 controller.enabled = false;
                 transform.position = new Vector3(0f, 2f, -5f);
