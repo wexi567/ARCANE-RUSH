@@ -10,6 +10,14 @@ namespace ArcaneRush
 
         private void Start()
         {
+            GameObject island = GameObject.Find("Breeze Island 2 | map");
+            if (island != null && HasVisibleFloorMesh(island) && HasSolidColliders(island))
+            {
+                EnableVisibleRenderers(island);
+                Debug.Log("ARCANE RUSH arena bootstrap: Breeze Island 2 mesh and walkable colliders verified; emergency tile floor not required.");
+                return;
+            }
+
             Transform[] allTransforms = FindObjectsOfType<Transform>();
             int tileCount = 0;
             int invalidTileCount = 0;
@@ -149,6 +157,14 @@ namespace ArcaneRush
             Debug.LogWarning("ARCANE RUSH: emergency floor created: " + created +
                 " visible tiles with solid colliders. Imported island/floor assets were unavailable.");
             return created;
+        }
+
+        private static bool HasSolidColliders(GameObject root)
+        {
+            if (root == null) return false;
+            foreach (Collider collider in root.GetComponentsInChildren<Collider>(true))
+                if (collider != null && !collider.isTrigger) return true;
+            return false;
         }
 
         private static bool HasAnyMesh(GameObject root)
