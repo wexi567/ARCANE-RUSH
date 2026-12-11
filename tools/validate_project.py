@@ -55,6 +55,7 @@ REQUIRED_FILES = [
     "Assets/Art/ImportedDesktopModels/Effects/toxic.glb",
     "Assets/Art/ImportedDesktopModels/Maps/BreezeIsland2.glb",
     "Assets/Scripts/Player/PlayerAppearance.cs",
+    "Assets/Scripts/Player/PlayerAppearance.cs.meta",
     "Assets/Scripts/Player/ThirdPersonMotor.cs",
     "Assets/Scripts/Player/OrbitCamera.cs",
     "Assets/Scripts/Magic/SpellCaster.cs",
