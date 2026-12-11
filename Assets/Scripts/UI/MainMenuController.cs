@@ -399,6 +399,7 @@ namespace ArcaneRush
                 ShowCreateRoom();
                 return;
             }
+            ShowCreateRoom();
             if (multiplayer == null)
             {
                 multiplayer = ArcaneMultiplayerManager.EnsureExists();
@@ -423,6 +424,7 @@ namespace ArcaneRush
 
         private void JoinRoomAfterCharacterSelection()
         {
+            ShowJoinRoom();
             if (multiplayer == null)
             {
                 multiplayer = ArcaneMultiplayerManager.EnsureExists();
