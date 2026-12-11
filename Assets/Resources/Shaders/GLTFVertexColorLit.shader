@@ -4,6 +4,7 @@ Shader "ArcaneRush/GLTF Vertex Color Lit"
     {
         _BaseMap ("Base Map", 2D) = "white" {}
         _BaseColor ("Base Color", Color) = (1,1,1,1)
+        _UseVertexColor ("Use Vertex Colors", Float) = 0
     }
 
     SubShader
@@ -16,6 +17,7 @@ Shader "ArcaneRush/GLTF Vertex Color Lit"
 
         sampler2D _BaseMap;
         fixed4 _BaseColor;
+        half _UseVertexColor;
 
         struct Input
         {
@@ -26,8 +28,9 @@ Shader "ArcaneRush/GLTF Vertex Color Lit"
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
             fixed4 texel = tex2D(_BaseMap, IN.uv_BaseMap);
-            fixed4 albedo = texel * _BaseColor * IN.color;
-            o.Albedo = albedo.rgb;
+            fixed3 vertexTint = lerp(fixed3(1,1,1), IN.color.rgb, saturate(_UseVertexColor));
+            fixed4 albedo = texel * _BaseColor;
+            o.Albedo = albedo.rgb * vertexTint;
             o.Alpha = albedo.a;
         }
         ENDCG
