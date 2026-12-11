@@ -80,11 +80,10 @@ namespace ArcaneRush
             int converted = 0;
             int textured = 0;
             int vertexColorMeshes = 0;
-            foreach (MeshFilter filter in visual.GetComponentsInChildren<MeshFilter>(true))
+            foreach (Renderer renderer in visual.GetComponentsInChildren<Renderer>(true))
             {
-                Mesh mesh = filter != null ? filter.sharedMesh : null;
-                if (mesh != null && mesh.colors != null && mesh.colors.Length == mesh.vertexCount)
-                    vertexColorMeshes++;
+                Mesh mesh = GetRendererMesh(renderer);
+                if (HasVertexColors(mesh)) vertexColorMeshes++;
             }
 
             foreach (Renderer renderer in visual.GetComponentsInChildren<Renderer>(true))
@@ -173,11 +172,40 @@ namespace ArcaneRush
                     converted++;
                 }
                 if (changed) renderer.sharedMaterials = materials;
+
+                // Many character GLBs use skinned meshes without vertex-color streams.
+                // A missing COLOR stream must contribute white, not black/gray.
+                Mesh rendererMesh = GetRendererMesh(renderer);
+                float useVertexColor = HasVertexColors(rendererMesh) ? 1f : 0f;
+                MaterialPropertyBlock block = new MaterialPropertyBlock();
+                for (int materialIndex = 0; materialIndex < materials.Length; materialIndex++)
+                {
+                    Material material = materials[materialIndex];
+                    if (material == null || !material.HasProperty("_UseVertexColor")) continue;
+                    renderer.GetPropertyBlock(block, materialIndex);
+                    block.SetFloat("_UseVertexColor", useVertexColor);
+                    renderer.SetPropertyBlock(block, materialIndex);
+                }
             }
 
             Debug.Log("ARCANE RUSH: restored imported GLB material pipeline. Converted materials=" +
                 converted + ", textured materials=" + textured +
                 ", meshes with vertex colors=" + vertexColorMeshes + ".");
+        }
+
+        private static Mesh GetRendererMesh(Renderer renderer)
+        {
+            if (renderer == null) return null;
+            SkinnedMeshRenderer skinned = renderer as SkinnedMeshRenderer;
+            if (skinned != null) return skinned.sharedMesh;
+            MeshFilter filter = renderer.GetComponent<MeshFilter>();
+            return filter != null ? filter.sharedMesh : null;
+        }
+
+        private static bool HasVertexColors(Mesh mesh)
+        {
+            if (mesh == null || mesh.vertexCount == 0) return false;
+            return mesh.colors32 != null && mesh.colors32.Length == mesh.vertexCount;
         }
 
         public void PlaceOnGround()
