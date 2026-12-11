@@ -18,7 +18,7 @@ public static class PrototypeArenaBuilder
     private const string AlternativeCharacterModelPath = ImportedModels + "Characters/AlternativeCharacter.glb";
     private const string FireballModelPath = ImportedModels + "Effects/fireball.glb";
     private const string ToxicCloudModelPath = ImportedModels + "Effects/toxic.glb";
-    private const string BreezeIslandModelPath = ImportedModels + "Maps/BreezeIsland2.glb";
+    private const string BreezeIslandModelPath = ImportedModels + "Maps/BreezeIsland2_Draco.glb";
     private static Material kenneyMaterial;
 
     [MenuItem("ARCANE RUSH/Create Prototype Arena")]
