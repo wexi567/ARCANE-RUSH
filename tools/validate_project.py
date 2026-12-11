@@ -108,6 +108,12 @@ if project_path.is_file():
     except ET.ParseError as exc:
         errors.append(f"Invalid launcher project file: {exc}")
 
+player_settings_path = ROOT / "ProjectSettings/ProjectSettings.asset"
+if player_settings_path.is_file():
+    player_settings = player_settings_path.read_text(encoding="utf-8")
+    if not re.search(r"^\s*activeInputHandler:\s*2\s*$", player_settings, re.MULTILINE):
+        errors.append("PlayerSettings must enable Both input backends so legacy gameplay/UI input and the Input System package can coexist")
+
 version_path = ROOT / "ProjectSettings/ProjectVersion.txt"
 if version_path.is_file():
     version_text = version_path.read_text(encoding="utf-8")
