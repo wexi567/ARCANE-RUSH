@@ -58,8 +58,8 @@ namespace ArcaneRush
         {
             if (prefab == null || !HasVisibleFloorMesh(prefab))
             {
-                Debug.LogError("ARCANE RUSH: no valid floor source found. The bundled floor prefab and scene tile are both unusable.");
-                return 0;
+                Debug.LogError("ARCANE RUSH: imported floor source is unavailable. Creating a guaranteed visible emergency floor.");
+                return BuildEmergencyFloor();
             }
 
             int count = 0;
@@ -83,8 +83,72 @@ namespace ArcaneRush
                 count++;
             }
 
+            if (count != ExpectedTileCount)
+            {
+                Debug.LogError("ARCANE RUSH: imported floor fallback was incomplete (" + count + "/49). Replacing it with a guaranteed visible floor.");
+                foreach (Transform item in FindObjectsOfType<Transform>())
+                    if (item != null && item.name == TileName)
+                        Destroy(item.gameObject);
+                return BuildEmergencyFloor();
+            }
+
             Debug.LogWarning("ARCANE RUSH: restored floor using the ready-made Quaternius Medieval Village path mesh.");
             return count;
+        }
+
+        private static int BuildEmergencyFloor()
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            if (shader == null) shader = Shader.Find("Unlit/Color");
+            if (shader == null)
+            {
+                Debug.LogError("ARCANE RUSH: no supported shader is available for the emergency floor.");
+                return 0;
+            }
+
+            Mesh mesh = new Mesh { name = "ARCANE RUSH | Emergency walkable floor mesh" };
+            mesh.vertices = new[]
+            {
+                new Vector3(-.5f, 0f, -.5f),
+                new Vector3(-.5f, 0f, .5f),
+                new Vector3(.5f, 0f, .5f),
+                new Vector3(.5f, 0f, -.5f)
+            };
+            mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            mesh.uv = new[]
+            {
+                new Vector2(0f, 0f), new Vector2(0f, 1f),
+                new Vector2(1f, 1f), new Vector2(1f, 0f)
+            };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+
+            Material material = new Material(shader);
+            material.name = "ARCANE RUSH | Emergency stone floor material";
+            material.color = new Color(.24f, .29f, .34f, 1f);
+
+            int created = 0;
+            for (int x = -3; x <= 3; x++)
+            for (int z = -3; z <= 3; z++)
+            {
+                GameObject tile = new GameObject(TileName);
+                tile.transform.position = new Vector3(x * 6f, 0f, z * 6f);
+                tile.transform.localScale = Vector3.one * 6f;
+                MeshFilter filter = tile.AddComponent<MeshFilter>();
+                filter.sharedMesh = mesh;
+                MeshRenderer renderer = tile.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = material;
+                BoxCollider collider = tile.AddComponent<BoxCollider>();
+                collider.center = new Vector3(0f, -.01f, 0f);
+                collider.size = new Vector3(1f, .02f, 1f);
+                collider.isTrigger = false;
+                created++;
+            }
+
+            Debug.LogWarning("ARCANE RUSH: emergency floor created: " + created +
+                " visible tiles with solid colliders. Imported island/floor assets were unavailable.");
+            return created;
         }
 
         private static bool HasAnyMesh(GameObject root)
