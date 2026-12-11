@@ -599,7 +599,7 @@ public static class PrototypeArenaBuilder
         GameObject instance = Object.Instantiate(source);
         instance.name = name;
         if (name == "Breeze Island 2 | map")
-            PlayerAppearance.EnsureImportedMaterialColors(instance);
+            PlayerAppearance.EnsureImportedMaterialColors(instance, true);
         instance.transform.position = position;
         instance.transform.rotation = Quaternion.Euler(0f,yaw,0f);
         instance.transform.localScale = scale;
