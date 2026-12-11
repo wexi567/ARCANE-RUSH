@@ -42,7 +42,8 @@ namespace ArcaneRush
 
         private void OnDestroy()
         {
-            if (GameplayInputBlocked) GameplayInputBlocked = false;
+            if (!paused) return;
+            GameplayInputBlocked = false;
             Time.timeScale = 1f;
         }
 
