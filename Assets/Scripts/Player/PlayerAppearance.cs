@@ -62,6 +62,10 @@ namespace ArcaneRush
 
         public void PlaceOnGround()
         {
+            CharacterController controller = GetComponent<CharacterController>();
+            bool restoreController = controller != null && controller.enabled;
+            if (restoreController) controller.enabled = false;
+
             Physics.SyncTransforms();
             Vector3 origin = transform.position + Vector3.up * 100f;
             if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 300f,
@@ -69,6 +73,8 @@ namespace ArcaneRush
             {
                 transform.position = new Vector3(transform.position.x, hit.point.y + .06f, transform.position.z);
             }
+
+            if (restoreController) controller.enabled = true;
         }
 
         public static string SanitizeNickname(string value)
