@@ -116,7 +116,7 @@ namespace ArcaneRush
             verticalVelocity += gravity * Time.deltaTime;
             Vector3 motion = planarVelocity + Vector3.up * verticalVelocity;
             controller.Move(motion * Time.deltaTime);
-            UpdateAnimation(grounded, input.magnitude, Input.GetKey(KeyCode.LeftShift), rollTimer > 0f);
+            UpdateAnimation(grounded, input.magnitude, Input.GetKey(GameKeyBindings.Get(GameAction.Sprint)), rollTimer > 0f);
         }
 
         private void UpdateAnimation(bool grounded, float inputAmount, bool sprinting, bool rolling)
