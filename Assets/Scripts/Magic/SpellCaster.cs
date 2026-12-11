@@ -3,12 +3,13 @@ using System.Collections.Generic;
 
 namespace ArcaneRush
 {
-    public enum SpellElement { Fire, Frost, Lightning, Wind, Stone }
+    public enum SpellElement { Fire, Frost, Lightning, Wind, Stone, Toxic }
 
     public sealed class SpellCaster : MonoBehaviour
     {
         [Header("Ready-made spell models")]
-        [SerializeField] private GameObject[] projectileModels = new GameObject[5];
+        [SerializeField] private GameObject[] projectileModels = new GameObject[6];
+        [SerializeField] private GameObject toxicCloudModel;
         [SerializeField] private GameObject stoneWallModel;
         [Header("Ready-made particle textures")]
         [SerializeField] private Texture2D[] particleTextures = new Texture2D[8];
@@ -36,14 +37,16 @@ namespace ArcaneRush
             new Color(.25f, .78f, 1f),
             new Color(.48f, .68f, 1f),
             new Color(.72f, .9f, 1f),
-            new Color(.82f, .65f, .4f)
+            new Color(.82f, .65f, .4f),
+            new Color(.22f, .92f, .28f)
         };
 
-        public void ConfigureReadyAssets(GameObject[] models, GameObject wall, Texture2D[] textures)
+        public void ConfigureReadyAssets(GameObject[] models, GameObject wall, Texture2D[] textures, GameObject toxicCloud)
         {
             projectileModels = models;
             stoneWallModel = wall;
             particleTextures = textures;
+            toxicCloudModel = toxicCloud;
         }
 
         public void SetSelectedElement(SpellElement element) => SelectedElement = element;
@@ -89,13 +92,13 @@ namespace ArcaneRush
             SpellElement element = SelectedElement;
             GameObject model = GetProjectileModel(element);
             Texture2D texture = GetTexture(element);
-            float damage = element == SpellElement.Stone ? 34f : 24f;
-            float speed = element == SpellElement.Stone ? 18f : projectileSpeed;
+            float damage = element == SpellElement.Stone ? 34f : element == SpellElement.Toxic ? 18f : 24f;
+            float speed = element == SpellElement.Stone ? 18f : element == SpellElement.Toxic ? 17f : projectileSpeed;
             NetworkCombatRelay networkCombat = GetComponent<NetworkCombatRelay>();
             if (networkCombat != null && networkCombat.IsSpawned)
                 networkCombat.RequestPrimary(origin, direction, element, damage, speed);
             else
-                SpawnProjectile(model, texture, origin, direction, damage, speed, ElementColors[(int)element], element == SpellElement.Fire ? .96f : .48f, element);
+                SpawnProjectile(model, texture, origin, direction, damage, speed, ElementColors[(int)element], element == SpellElement.Fire ? .96f : element == SpellElement.Toxic ? .42f : .48f, element);
             return true;
         }
 
@@ -135,6 +138,9 @@ namespace ArcaneRush
                 case SpellElement.Stone:
                     SpawnStoneWall(point, direction);
                     break;
+                case SpellElement.Toxic:
+                    SpawnToxicField(point, 5.2f, 18f, 5.2f);
+                    break;
             }
             return true;
         }
@@ -160,7 +166,7 @@ namespace ArcaneRush
             {
                 GameObject visual = Instantiate(model, root.transform, false);
                 visual.name = "Imported replicated spell mesh";
-                visual.transform.localScale = Vector3.one * (element == SpellElement.Fire ? .96f : .48f);
+                visual.transform.localScale = Vector3.one * (element == SpellElement.Fire ? .96f : element == SpellElement.Toxic ? .42f : .48f);
             }
             Texture2D texture = GetTexture(element);
             if (element == SpellElement.Fire) CreateFireballTrail(root.transform);
@@ -172,6 +178,8 @@ namespace ArcaneRush
         {
             GameObject field = new GameObject("Network elemental field visual | " + element);
             field.transform.position = point + Vector3.up * .15f;
+            if (element == SpellElement.Toxic)
+                CreateToxicCloudVisual(field.transform, radius);
             Texture2D texture = GetTexture(element);
             if (texture != null) CreateParticleEmitter(field.transform, texture, ElementColors[(int)element], true, 18f, .9f, radius * .55f);
             Texture2D secondary = particleTextures != null && particleTextures.Length > 6 ? particleTextures[6] : texture;
@@ -239,6 +247,56 @@ namespace ArcaneRush
                 if (particleTextures != null && particleTextures.Length > 7 && particleTextures[7] != null)
                     CreateParticleEmitter(root.transform, particleTextures[7], Color.white, true, 16f, .18f, .18f);
             }
+        }
+
+        private void SpawnToxicField(Vector3 point, float radius, float damage, float duration)
+        {
+            GameObject field = new GameObject("Toxic cloud field | imported model");
+            field.transform.position = point + Vector3.up * .15f;
+            SphereCollider trigger = field.AddComponent<SphereCollider>();
+            trigger.isTrigger = true;
+            trigger.radius = radius;
+            Rigidbody body = field.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
+            ElementalField fieldLogic = field.AddComponent<ElementalField>();
+            fieldLogic.Initialize(this, SpellElement.Toxic, radius, damage, duration);
+            CreateToxicCloudVisual(field.transform, radius);
+            Destroy(field, duration);
+        }
+
+        private void CreateToxicCloudVisual(Transform parent, float radius)
+        {
+            if (toxicCloudModel != null)
+            {
+                GameObject cloud = Instantiate(toxicCloudModel, parent, false);
+                cloud.name = "Imported toxic cloud mesh";
+                cloud.transform.localPosition = Vector3.zero;
+                cloud.transform.localRotation = Quaternion.identity;
+                Renderer[] renderers = cloud.GetComponentsInChildren<Renderer>(true);
+                if (renderers.Length > 0)
+                {
+                    Bounds bounds = renderers[0].bounds;
+                    for (int i = 1; i < renderers.Length; i++)
+                        if (renderers[i] != null) bounds.Encapsulate(renderers[i].bounds);
+                    float diameter = Mathf.Max(bounds.size.x, bounds.size.z, .01f);
+                    cloud.transform.localScale *= (radius * 1.8f) / diameter;
+                }
+                Color toxicGreen = new Color(.16f, .95f, .24f, .82f);
+                MaterialPropertyBlock block = new MaterialPropertyBlock();
+                foreach (Renderer renderer in renderers)
+                {
+                    if (renderer == null) continue;
+                    renderer.GetPropertyBlock(block);
+                    block.SetColor("_BaseColor", toxicGreen);
+                    block.SetColor("_Color", toxicGreen);
+                    renderer.SetPropertyBlock(block);
+                }
+            }
+
+            Texture2D texture = GetTexture(SpellElement.Toxic);
+            if (texture != null)
+                CreateParticleEmitter(parent, texture, ElementColors[(int)SpellElement.Toxic], true, 18f, .9f, radius * .55f);
         }
 
         private void SpawnStoneWall(Vector3 point, Vector3 direction)
