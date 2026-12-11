@@ -157,6 +157,8 @@ if "standalone.forceModuleActive = true;" not in menu_source or "eventSystem.Upd
     errors.append("Main menu EventSystem must activate and refresh its input module")
 if "raycaster.enabled = true;" not in menu_source or "button.interactable = true;" not in menu_source:
     errors.append("Main menu canvas raycaster and buttons must be explicitly enabled")
+if "CreatePatchNotes(canvas.transform);" not in menu_source or "scroll.vertical = true;" not in menu_source or "scrollSensitivity = 34f;" not in menu_source:
+    errors.append("Main menu must include a mouse-wheel-scrollable patch notes panel")
 
 updater_path = ROOT / "Assets/Scripts/Training/ArcaneRushUpdater.cs"
 if updater_path.is_file():
@@ -181,6 +183,9 @@ if floor_runtime_path.is_file():
     for marker in ("ExpectedTileCount = 49", "tileCount != ExpectedTileCount", "HasVisibleFloorMesh", "EnableVisibleRenderers", "EnsureTileCollision", "BuildFallbackFloor", "GetComponentsInChildren<Renderer>", "Resources.Load<GameObject>"):
         if marker not in floor_runtime_source:
             errors.append(f"Arena floor runtime validation is missing: {marker}")
+    for marker in ("BuildEmergencyFloor", "MeshFilter", "MeshRenderer", "BoxCollider", "Universal Render Pipeline/Lit", "Emergency floor created"):
+        if marker not in floor_runtime_source:
+            errors.append(f"Arena must provide an independent visible emergency floor: {marker}")
 
 spell_path = ROOT / "Assets/Scripts/Magic/SpellCaster.cs"
 if spell_path.is_file():
