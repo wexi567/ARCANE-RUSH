@@ -53,7 +53,7 @@ REQUIRED_FILES = [
     "Assets/Art/ImportedDesktopModels/Characters/AlternativeCharacter.glb",
     "Assets/Art/ImportedDesktopModels/Effects/fireball.glb",
     "Assets/Art/ImportedDesktopModels/Effects/toxic.glb",
-    "Assets/Art/ImportedDesktopModels/Maps/BreezeIsland2.glb",
+    "Assets/Art/ImportedDesktopModels/Maps/BreezeIsland2_Draco.glb",
     "Assets/Scripts/Player/PlayerAppearance.cs",
     "Assets/Scripts/Player/PlayerAppearance.cs.meta",
     "Assets/Scripts/Player/ThirdPersonMotor.cs",
@@ -98,6 +98,8 @@ if manifest_path.is_file():
             errors.append("Packages/manifest.json must contain a dependencies object")
         if dependencies.get("com.unity.cloud.gltfast") != "6.21.0":
             errors.append("Unity glTFast 6.21.0 must be installed to import the ready-made GLB assets")
+        if dependencies.get("com.unity.cloud.draco") != "5.4.0":
+            errors.append("Unity Draco 5.4.0 must be installed to import the compressed Breeze Island 2 GLB")
         if dependencies.get("com.unity.modules.animation") != "1.0.0":
             errors.append("Animation module must be enabled for the imported character clips")
         if dependencies.get("com.unity.modules.particlesystem") != "1.0.0":
