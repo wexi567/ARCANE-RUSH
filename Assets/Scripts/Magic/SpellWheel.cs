@@ -136,7 +136,9 @@ namespace ArcaneRush
                     GUI.Label(new Rect(x - 65f, y + 11f, 130f, 24f), Elements[i].ToString().ToUpperInvariant(), itemStyle);
                 }
 
-                GUI.Label(new Rect(cx - 195f, cy + 112f, 390f, 24f), "LMB  PRIMARY SPELL     RMB  SECONDARY SPELL", hintStyle);
+                GUI.Label(new Rect(cx - 195f, cy + 112f, 390f, 24f),
+                    GameKeyBindings.Get(GameAction.PrimarySpell) + "  PRIMARY SPELL     " +
+                    GameKeyBindings.Get(GameAction.SecondarySpell) + "  SECONDARY SPELL", hintStyle);
                 GUI.Label(new Rect(cx - 195f, cy + 139f, 390f, 24f), "Hold ALT + "+ GameKeyBindings.Get(GameAction.SpellWheel) +" for secondary  •  Release to close", hintStyle);
                 return;
             }
@@ -146,9 +148,9 @@ namespace ArcaneRush
             if (!string.IsNullOrEmpty(caster.ActiveReactionLabel))
                 GUI.Label(new Rect(Screen.width * .5f - 260f, Screen.height * .22f, 520f, 48f), caster.ActiveReactionLabel, titleStyle);
             GUI.Label(new Rect(24f, Screen.height - 88f, 520f, 24f),
-                "LMB  " + caster.SelectedElement.ToString().ToUpperInvariant() + "     " + CooldownLabel(caster.PrimaryCooldownRemaining), itemStyle);
+                GameKeyBindings.Get(GameAction.PrimarySpell) + "  " + caster.SelectedElement.ToString().ToUpperInvariant() + "     " + CooldownLabel(caster.PrimaryCooldownRemaining), itemStyle);
             GUI.Label(new Rect(24f, Screen.height - 60f, 520f, 24f),
-                "RMB  " + caster.SecondaryElement.ToString().ToUpperInvariant() + "     " + CooldownLabel(caster.SecondaryCooldownRemaining), itemStyle);
+                GameKeyBindings.Get(GameAction.SecondarySpell) + "  " + caster.SecondaryElement.ToString().ToUpperInvariant() + "     " + CooldownLabel(caster.SecondaryCooldownRemaining), itemStyle);
             GUI.Label(new Rect(24f, Screen.height - 32f, 540f, 22f),
                 GameKeyBindings.Get(GameAction.SpellWheel) + "  PRIMARY GAUNTLET  •  ALT+" + GameKeyBindings.Get(GameAction.SpellWheel) + "  SECONDARY  •  " + GameKeyBindings.Get(GameAction.Blink) + "  BLINK", hintStyle);
         }
