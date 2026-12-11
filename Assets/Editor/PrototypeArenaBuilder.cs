@@ -495,9 +495,58 @@ public static class PrototypeArenaBuilder
         if (player == null || camera == null || camera.GetComponent<OrbitCamera>() == null)
             throw new System.InvalidOperationException("Arena validation failed: player or playable camera is missing.");
 
+        if (island != null && islandRenderers > 0 && islandColliders > 0)
+            ValidateWalkableMapSpawns(island);
+
         Debug.Log(island != null && islandRenderers > 0 && islandColliders > 0
-            ? "ARCANE RUSH arena validation passed: Breeze Island 2 has visible mesh renderers and solid colliders, player and camera present."
+            ? "ARCANE RUSH arena validation passed: Breeze Island 2 has visible mesh renderers, solid colliders and walkable player spawn surfaces, player and camera present."
             : "ARCANE RUSH arena validation passed: fallback 49-tile floor, player and camera present.");
+    }
+
+    private static void ValidateWalkableMapSpawns(GameObject island)
+    {
+        Physics.SyncTransforms();
+        Vector3[] spawnPositions =
+        {
+            new Vector3(0f, 0f, -5f),
+            new Vector3(0f, 0f, 5f),
+            new Vector3(4f, 0f, 5f),
+            new Vector3(-4f, 0f, 8f),
+            new Vector3(0f, 0f, 8f),
+            new Vector3(4f, 0f, 8f),
+            new Vector3(-4f, 0f, 11f),
+            new Vector3(0f, 0f, 11f)
+        };
+
+        foreach (Vector3 spawn in spawnPositions)
+        {
+            RaycastHit[] hits = Physics.RaycastAll(
+                new Vector3(spawn.x, 500f, spawn.z),
+                Vector3.down,
+                1000f,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+
+            bool foundWalkableMapSurface = false;
+            float surfaceHeight = float.NegativeInfinity;
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.collider == null) continue;
+                Transform hitTransform = hit.collider.transform;
+                if (hitTransform != island.transform && !hitTransform.IsChildOf(island.transform)) continue;
+                if (hit.normal.y < .2f) continue;
+                foundWalkableMapSurface = true;
+                surfaceHeight = Mathf.Max(surfaceHeight, hit.point.y);
+            }
+
+            if (!foundWalkableMapSurface)
+                throw new System.InvalidOperationException(
+                    "Breeze Island 2 has no walkable collider surface below player spawn at X=" +
+                    spawn.x + ", Z=" + spawn.z + ".");
+
+            Debug.Log("Breeze Island 2 walkable spawn verified at X=" + spawn.x +
+                ", Z=" + spawn.z + ", surface Y=" + surfaceHeight + ".");
+        }
     }
 
     private static void CreateLighting()
