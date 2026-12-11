@@ -203,6 +203,11 @@ namespace ArcaneRush
             notes.verticalOverflow = VerticalWrapMode.Overflow;
             notes.raycastTarget = false;
             notes.text =
+                "v140 — MAP, CHARACTERS & TOXIC MAGIC\n" +
+                "• Added Breeze Island 2 as the playable terrain with mesh collision.\n" +
+                "• Added main/alternative character selection and network-synced nicknames.\n" +
+                "• Added the green toxic-cloud gauntlet and imported fireball model.\n" +
+                "• Host and clients now initialize the same local pause menu.\n\n" +
                 "v136 — GAMEPLAY\n" +
                 "• Added health bars and floating damage numbers.\n" +
                 "• Added configurable gameplay key bindings.\n" +
