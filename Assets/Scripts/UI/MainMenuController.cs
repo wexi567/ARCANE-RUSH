@@ -185,7 +185,7 @@ namespace ArcaneRush
             content.anchorMax = new Vector2(1f, 1f);
             content.pivot = new Vector2(.5f, 1f);
             content.anchoredPosition = Vector2.zero;
-            content.sizeDelta = new Vector2(0f, 1120f);
+            content.sizeDelta = new Vector2(0f, 1320f);
 
             GameObject notesObject = new GameObject("Patch notes | Text", typeof(RectTransform), typeof(Text));
             notesObject.transform.SetParent(contentObject.transform, false);
@@ -219,6 +219,10 @@ namespace ArcaneRush
                 "v125 — SPELLS & CAMERA\n" +
                 "• Enlarged the 3D fireball and improved its impact/trail effects.\n" +
                 "• Added the centered aiming reticle and camera mode switching.\n\n" +
+                "ASSET CREDITS\n" +
+                "Breeze Island 2 - Minecraft by cubical.xyz, based on the original map by xBayani.\n" +
+                "Source: Sketchfab — https://sketchfab.com/3d-models/breeze-island-2-minecraft-0e3df03e900640788b3c2657d8bcddcb\n" +
+                "License: Creative Commons Attribution (CC BY). The map was compressed for Unity import.\n\n" +
                 "Use the mouse wheel over this panel to scroll through older notes.";
 
             ScrollRect scroll = panel.AddComponent<ScrollRect>();
