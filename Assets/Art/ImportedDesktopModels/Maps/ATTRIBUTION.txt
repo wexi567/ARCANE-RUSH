@@ -1,0 +1,7 @@
+Breeze Island 2 - Minecraft
+3D model uploader: cubical.xyz
+Original map credit: xBayani
+Source: Sketchfab
+Model page: https://sketchfab.com/3d-models/breeze-island-2-minecraft-0e3df03e900640788b3c2657d8bcddcb
+License: Creative Commons Attribution (CC BY), as identified on the Sketchfab model page.
+Changes made: Draco mesh compression for Unity distribution and placement/scaling in the ARCANE RUSH game scene.
