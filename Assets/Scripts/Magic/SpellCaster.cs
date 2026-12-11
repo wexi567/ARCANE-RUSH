@@ -68,7 +68,7 @@ namespace ArcaneRush
             if (secondaryTimer > 0f) secondaryTimer -= Time.deltaTime;
             if (reactionTimer > 0f) reactionTimer -= Time.deltaTime;
             else ActiveReactionLabel = string.Empty;
-            if (Input.GetKey(KeyCode.Q)) return;
+            if (Input.GetKey(GameKeyBindings.Get(GameAction.SpellWheel))) return;
 
             if (Input.GetKeyDown(GameKeyBindings.Get(GameAction.PrimarySpell))) CastPrimary();
             if (Input.GetKeyDown(GameKeyBindings.Get(GameAction.SecondarySpell))) CastSecondary();
