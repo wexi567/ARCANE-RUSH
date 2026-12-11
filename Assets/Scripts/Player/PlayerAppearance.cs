@@ -96,9 +96,12 @@ namespace ArcaneRush
                     Material source = materials[i];
                     if (source == null) continue;
                     string shaderName = source.shader != null ? source.shader.name : string.Empty;
-                    bool gltfMaterial = shaderName.IndexOf("gltf", System.StringComparison.OrdinalIgnoreCase) >= 0;
                     bool unsupported = source.shader == null || !source.shader.isSupported;
-                    if (!gltfMaterial && !unsupported) continue;
+                    // Keep supported glTFast PBR materials intact: they carry the complete
+                    // metallic/roughness pipeline, base-color texture, vertex colors and factors.
+                    // Replacing every glTF material with the simplified fallback shader strips
+                    // PBR inputs and was causing imported characters to appear gray/untextured.
+                    if (!unsupported) continue;
 
                     string sourceBaseTextureProperty = null;
                     string[] textureProperties = source.GetTexturePropertyNames();
