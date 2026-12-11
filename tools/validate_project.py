@@ -48,6 +48,13 @@ REQUIRED_FILES = [
     "Assets/Art/ThirdParty/KenneyUI/button_rectangle_border.png",
     "Assets/Art/ThirdParty/KenneyUI/button_rectangle_depth_flat.png",
     "Assets/Art/ThirdParty/KenneyUI/LICENSE.txt",
+    ".gitattributes",
+    "Assets/Art/ImportedDesktopModels/Characters/MainCharacter.glb",
+    "Assets/Art/ImportedDesktopModels/Characters/AlternativeCharacter.glb",
+    "Assets/Art/ImportedDesktopModels/Effects/fireball.glb",
+    "Assets/Art/ImportedDesktopModels/Effects/toxic.glb",
+    "Assets/Art/ImportedDesktopModels/Maps/BreezeIsland2.glb",
+    "Assets/Scripts/Player/PlayerAppearance.cs",
     "Assets/Scripts/Player/ThirdPersonMotor.cs",
     "Assets/Scripts/Player/OrbitCamera.cs",
     "Assets/Scripts/Magic/SpellCaster.cs",
@@ -169,7 +176,7 @@ if updater_path.is_file():
 arena_builder = ROOT / "Assets/Editor/PrototypeArenaBuilder.cs"
 if arena_builder.is_file():
     arena_source = arena_builder.read_text(encoding="utf-8")
-    for marker in ("BuildAssetBasedFloor", "AddFloorSupportColliders", "CreateFloorTilePrefab", "EnsureImportedModel", "CountRenderers", "ForceSynchronousImport", "BuildFortress", "BuildVillageSetDressing", "BuildParkourRoutes", "BuildElementalShrines", "CreatePlayer", "CreateNetworkPlayerPrefab", "CreateTrainingDummy", "ConfigurePlayer", "SpawnKenney"):
+    for marker in ("BuildAssetBasedFloor", "AddFloorSupportColliders", "CreateFloorTilePrefab", "EnsureImportedModel", "CountRenderers", "ForceSynchronousImport", "BuildFortress", "BuildVillageSetDressing", "BuildParkourRoutes", "BuildElementalShrines", "CreatePlayer", "CreateNetworkPlayerPrefab", "CreateTrainingDummy", "ConfigurePlayer", "SpawnKenney", "BuildBreezeIsland", "CreateCharacterPrefabs", "MainCharacterModelPath", "ToxicCloudModelPath"):
         if marker not in arena_source:
             errors.append(f"Asset-based arena builder is missing: {marker}")
     if "GameObject.CreatePrimitive" in arena_source or "PrimitiveType." in arena_source:
@@ -180,7 +187,7 @@ if floor_runtime_path.is_file():
     floor_runtime_source = floor_runtime_path.read_text(encoding="utf-8")
     if "platform.center = new Vector3(0f, -.005f, 0f)" not in floor_runtime_source or "platform.size = new Vector3(1f, .01f, 1f)" not in floor_runtime_source:
         errors.append("Arena runtime must add a broad, flat support collider to every imported floor tile")
-    for marker in ("ExpectedTileCount = 49", "tileCount != ExpectedTileCount", "HasVisibleFloorMesh", "EnableVisibleRenderers", "EnsureTileCollision", "BuildFallbackFloor", "GetComponentsInChildren<Renderer>", "Resources.Load<GameObject>"):
+    for marker in ("ExpectedTileCount = 49", "tileCount != ExpectedTileCount", "HasVisibleFloorMesh", "EnableVisibleRenderers", "EnsureTileCollision", "BuildFallbackFloor", "GetComponentsInChildren<Renderer>", "Resources.Load<GameObject>", "Breeze Island 2 | map", "HasSolidColliders"):
         if marker not in floor_runtime_source:
             errors.append(f"Arena floor runtime validation is missing: {marker}")
     for marker in ("BuildEmergencyFloor", "MeshFilter", "MeshRenderer", "BoxCollider", "Universal Render Pipeline/Lit", "emergency floor created"):
@@ -190,7 +197,7 @@ if floor_runtime_path.is_file():
 spell_path = ROOT / "Assets/Scripts/Magic/SpellCaster.cs"
 if spell_path.is_file():
     spell_source = spell_path.read_text(encoding="utf-8")
-    for marker in ("ConfigureReadyAssets", "SpawnProjectile", "SpawnStoneWall", "CreateParticleEmitter", "ReactFields", "Firestorm", "Shatterstorm", "Sandstorm", "Steam Burst", "SecondaryElement", "Magma Burst", "Plasma Surge", "Blizzard", "Thunderstorm", "Crystal Shatter", "Seismic Charge"):
+    for marker in ("ConfigureReadyAssets", "SpawnProjectile", "SpawnStoneWall", "CreateParticleEmitter", "ReactFields", "Firestorm", "Shatterstorm", "Sandstorm", "Steam Burst", "SecondaryElement", "Magma Burst", "Plasma Surge", "Blizzard", "Thunderstorm", "Crystal Shatter", "Seismic Charge", "SpellElement.Toxic", "CreateToxicCloudVisual"):
         if marker not in spell_source:
             errors.append(f"Elemental spell system is missing: {marker}")
     if "GameObject.CreatePrimitive" in spell_source or "PrimitiveType." in spell_source:
@@ -202,7 +209,7 @@ if spell_path.is_file():
 wheel_path = ROOT / "Assets/Scripts/Magic/SpellWheel.cs"
 if wheel_path.is_file():
     wheel_source = wheel_path.read_text(encoding="utf-8")
-    for marker in ("SpellElement", "GameAction.SpellWheel", "KeyCode.LeftAlt", "KeyCode.F1", "KeyCode.F5", "CooldownLabel", "ConfigureUiAssets"):
+    for marker in ("SpellElement", "GameAction.SpellWheel", "KeyCode.LeftAlt", "KeyCode.F1", "KeyCode.F5", "KeyCode.Alpha6", "KeyCode.F6", "CooldownLabel", "ConfigureUiAssets"):
         if marker not in wheel_source:
             errors.append(f"Elemental gauntlet selector is missing: {marker}")
 
@@ -251,13 +258,13 @@ if reticle_path.is_file():
 pause_path = ROOT / "Assets/Scripts/UI/PauseMenu.cs"
 if pause_path.is_file():
     pause_source = pause_path.read_text(encoding="utf-8")
-    for marker in ("KeyCode.Escape", "SetPaused", "ReturnToMenu", "ShowSettings", "SettingsPanelUI.Create", "CONTROLS", "QUIT GAME"):
+    for marker in ("KeyCode.Escape", "SetPaused", "ReturnToMenu", "ShowSettings", "SettingsPanelUI.Create", "CONTROLS", "QUIT GAME", "InitializeForLocalPlayer"):
         if marker not in pause_source:
             errors.append(f"Pause menu is missing: {marker}")
 pause_path = ROOT / "Assets/Scripts/UI/PauseMenu.cs"
 if pause_path.is_file():
     pause_source = pause_path.read_text(encoding="utf-8")
-    for marker in ("NetworkManager.Singleton.IsListening", "multiplayerSession ? 1f", "GameplayInputBlocked", "KeyBindingsPanelUI.Create"):
+    for marker in ("NetworkManager.Singleton.IsListening", "multiplayerSession ? 1f", "GameplayInputBlocked", "KeyBindingsPanelUI.Create", "InitializeForLocalPlayer"):
         if marker not in pause_source:
             errors.append(f"Multiplayer-safe pause menu is missing: {marker}")
 
@@ -290,11 +297,32 @@ if menu_builder_path.is_file():
         if marker not in menu_builder_source:
             errors.append(f"Main menu network bootstrap is missing: {marker}")
 
+network_setup_path = ROOT / "Assets/Scripts/Networking/NetworkPlayerSetup.cs"
+if network_setup_path.is_file():
+    network_setup_source = network_setup_path.read_text(encoding="utf-8")
+    for marker in ("NetworkVariable<FixedString64Bytes>", "SetAppearanceServerRpc", "selectedCharacter.OnValueChanged", "playerNickname.OnValueChanged", "InitializeForLocalPlayer"):
+        if marker not in network_setup_source:
+            errors.append(f"Networked character and nickname replication is missing: {marker}")
+
+appearance_path = ROOT / "Assets/Scripts/Player/PlayerAppearance.cs"
+if appearance_path.is_file():
+    appearance_source = appearance_path.read_text(encoding="utf-8")
+    for marker in ("Characters/MainCharacter", "Characters/AlternativeCharacter", "Player nameplate", "PlaceOnGround", "NormalizeVisual"):
+        if marker not in appearance_source:
+            errors.append(f"Player appearance system is missing: {marker}")
+
 build_path = ROOT / "Assets/Editor/ArcaneRushBuild.cs"
 if build_path.is_file():
     build_source = build_path.read_text(encoding="utf-8")
     if "MainMenuBuilder.CreateMenuForBuild()" not in build_source or "Assets/Scenes/MainMenu.unity" not in build_source:
         errors.append("Windows build must generate and include the main menu scene")
+
+workflow_path = ROOT / ".github/workflows/project-validation.yml"
+if workflow_path.is_file():
+    workflow_source = workflow_path.read_text(encoding="utf-8")
+    build_job = workflow_source.split("  build-windows:", 1)[1] if "  build-windows:" in workflow_source else ""
+    if "lfs: true" not in build_job:
+        errors.append("Windows Unity build must fetch the Breeze Island 2 Git LFS model")
 
 for path in (ROOT / "Assets").rglob("*.cs") if (ROOT / "Assets").exists() else []:
     source = path.read_text(encoding="utf-8")
