@@ -54,7 +54,7 @@ namespace ArcaneRush
                 Speed = Mathf.Clamp(speed, 5f, 45f),
                 Damage = Mathf.Clamp(damage, 1f, 80f),
                 Remaining = 5f,
-                Element = Mathf.Clamp(element, 0, 4)
+                Element = Mathf.Clamp(element, 0, 5)
             });
             SpawnProjectileClientRpc(origin, direction, element, speed);
         }
