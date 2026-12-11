@@ -70,8 +70,12 @@ namespace ArcaneRush
             else ActiveReactionLabel = string.Empty;
             if (Input.GetKey(GameKeyBindings.Get(GameAction.SpellWheel))) return;
 
-            if (Input.GetKeyDown(GameKeyBindings.Get(GameAction.PrimarySpell))) CastPrimary();
-            if (Input.GetKeyDown(GameKeyBindings.Get(GameAction.SecondarySpell))) CastSecondary();
+            KeyCode primaryKey = GameKeyBindings.Get(GameAction.PrimarySpell);
+            KeyCode secondaryKey = GameKeyBindings.Get(GameAction.SecondarySpell);
+            bool primaryPressed = primaryKey == KeyCode.Mouse0 ? Input.GetMouseButtonDown(0) : Input.GetKeyDown(primaryKey);
+            bool secondaryPressed = secondaryKey == KeyCode.Mouse1 ? Input.GetMouseButtonDown(1) : Input.GetKeyDown(secondaryKey);
+            if (primaryPressed) CastPrimary();
+            if (secondaryPressed) CastSecondary();
         }
 
         public bool CastPrimary()
