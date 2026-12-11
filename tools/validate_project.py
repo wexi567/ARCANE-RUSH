@@ -55,6 +55,8 @@ REQUIRED_FILES = [
     "Assets/Scripts/UI/PauseMenu.cs",
     "Assets/Scripts/UI/AimReticleUI.cs",
     "Assets/Scripts/UI/GameSettings.cs",
+    "Assets/Scripts/UI/GameKeyBindings.cs",
+    "Assets/Scripts/UI/KeyBindingsPanelUI.cs",
     "Assets/Scripts/UI/SettingsPanelUI.cs",
     "Assets/Scripts/UI/MainMenuController.cs",
     "Assets/Scripts/Training/TrainingDummy.cs",
@@ -139,6 +141,8 @@ camera_start = camera_source.split("private void Start()", 1)[1].split("private 
 camera_target = camera_source.split("public void SetTarget", 1)[1].split("private void Start()", 1)[0]
 if "LockCursor(true);" in camera_start:
     errors.append("OrbitCamera must not lock the cursor on scene startup before gameplay begins")
+if "if (scroll > .01f) SetFirstPerson(true)" not in camera_source or "else if (scroll < -.01f) SetFirstPerson(false)" not in camera_source:
+    errors.append("Camera scroll must switch up to first person and down to third person")
 if "LockCursor(true);" not in camera_target:
     errors.append("OrbitCamera must lock the cursor when the local gameplay target is attached")
 
@@ -170,6 +174,8 @@ if arena_builder.is_file():
 floor_runtime_path = ROOT / "Assets/Scripts/Environment/ArenaRuntimeBootstrap.cs"
 if floor_runtime_path.is_file():
     floor_runtime_source = floor_runtime_path.read_text(encoding="utf-8")
+    if "platform.center = new Vector3(0f, -.005f, 0f)" not in floor_runtime_source or "platform.size = new Vector3(1f, .01f, 1f)" not in floor_runtime_source:
+        errors.append("Arena runtime must add a broad, flat support collider to every imported floor tile")
     for marker in ("ExpectedTileCount = 49", "tileCount != ExpectedTileCount", "HasVisibleFloorMesh", "EnableVisibleRenderers", "EnsureTileCollision", "BuildFallbackFloor", "GetComponentsInChildren<Renderer>", "Resources.Load<GameObject>"):
         if marker not in floor_runtime_source:
             errors.append(f"Arena floor runtime validation is missing: {marker}")
@@ -200,6 +206,34 @@ if camera_path.is_file():
         if marker not in camera_source:
             errors.append(f"First/third-person camera switching is missing: {marker}")
 
+key_bindings_path = ROOT / "Assets/Scripts/UI/GameKeyBindings.cs"
+if key_bindings_path.is_file():
+    key_bindings_source = key_bindings_path.read_text(encoding="utf-8")
+    for marker in ("enum GameAction", "MoveForward", "PrimarySpell", "SecondarySpell", "PlayerPrefs", "Horizontal()", "Vertical()"):
+        if marker not in key_bindings_source:
+            errors.append(f"Configurable key bindings are missing: {marker}")
+
+key_bindings_ui_path = ROOT / "Assets/Scripts/UI/KeyBindingsPanelUI.cs"
+if key_bindings_ui_path.is_file():
+    key_bindings_ui_source = key_bindings_ui_path.read_text(encoding="utf-8")
+    for marker in ("Press a key", "RESET DEFAULTS", "GameKeyBindings.Set", "Input.GetMouseButtonDown"):
+        if marker not in key_bindings_ui_source:
+            errors.append(f"Key rebinding UI is missing: {marker}")
+
+motor_path = ROOT / "Assets/Scripts/Player/ThirdPersonMotor.cs"
+if motor_path.is_file():
+    motor_source = motor_path.read_text(encoding="utf-8")
+    for marker in ("GameKeyBindings.Horizontal()", "GameKeyBindings.Vertical()", "GameAction.Jump", "GameAction.Sprint", "GameAction.Dodge", "PauseMenu.GameplayInputBlocked"):
+        if marker not in motor_source:
+            errors.append(f"Player movement key binding or local pause guard is missing: {marker}")
+
+health_path = ROOT / "Assets/Scripts/Networking/NetworkHealth.cs"
+if health_path.is_file():
+    health_source = health_path.read_text(encoding="utf-8")
+    for marker in ("DamagePopupClientRpc", "WorldToScreenPoint", "Health.Value / 100f", "lastDamage"):
+        if marker not in health_source:
+            errors.append(f"Player health and damage feedback is missing: {marker}")
+
 reticle_path = ROOT / "Assets/Scripts/UI/AimReticleUI.cs"
 if reticle_path.is_file():
     reticle_source = reticle_path.read_text(encoding="utf-8")
@@ -213,6 +247,12 @@ if pause_path.is_file():
     for marker in ("KeyCode.Escape", "SetPaused", "ReturnToMenu", "ShowSettings", "SettingsPanelUI.Create", "CONTROLS", "QUIT GAME"):
         if marker not in pause_source:
             errors.append(f"Pause menu is missing: {marker}")
+pause_path = ROOT / "Assets/Scripts/UI/PauseMenu.cs"
+if pause_path.is_file():
+    pause_source = pause_path.read_text(encoding="utf-8")
+    for marker in ("NetworkManager.Singleton.IsListening", "multiplayerSession ? 1f", "GameplayInputBlocked", "KeyBindingsPanelUI.Create"):
+        if marker not in pause_source:
+            errors.append(f"Multiplayer-safe pause menu is missing: {marker}")
 
 menu_path = ROOT / "Assets/Scripts/UI/MainMenuController.cs"
 if menu_path.is_file():
