@@ -82,6 +82,7 @@ namespace ArcaneRush
             canvasObject.SetActive(true);
 
             mainPanel = CreateCard(canvas.transform, new Vector2(.24f, .5f), new Vector2(600, 720), "Main menu panel");
+            CreatePatchNotes(canvas.transform);
             AddText(mainPanel.transform, "ARCANE RUSH", 52, new Vector2(0, 255), new Vector2(520, 90), Color.white);
             AddText(mainPanel.transform, "ELEMENTAL COMBAT ARENA", 18, new Vector2(0, 195), new Vector2(500, 35), new Color(.42f, .78f, 1f));
             AddButton(mainPanel.transform, "PLAY", new Vector2(0, 120), Play);
@@ -131,6 +132,68 @@ namespace ArcaneRush
                 22, new Vector2(0, 30), new Vector2(520, 360), new Color(.8f, .88f, .98f));
             AddButton(controlsPanel.transform, "BACK", new Vector2(0, -230), ShowMainPanel);
             controlsPanel.SetActive(false);
+        }
+
+        private void CreatePatchNotes(Transform canvas)
+        {
+            GameObject panel = CreateCard(canvas, new Vector2(.78f, .5f), new Vector2(560, 720), "Patch notes panel");
+            AddText(panel.transform, "PATCH NOTES", 34, new Vector2(0f, 300f), new Vector2(500f, 58f), new Color(.55f, .82f, 1f));
+
+            GameObject viewportObject = new GameObject("Patch notes | Scroll viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
+            viewportObject.transform.SetParent(panel.transform, false);
+            RectTransform viewport = viewportObject.GetComponent<RectTransform>();
+            viewport.anchorMin = new Vector2(.055f, .055f);
+            viewport.anchorMax = new Vector2(.945f, .84f);
+            viewport.offsetMin = Vector2.zero;
+            viewport.offsetMax = Vector2.zero;
+            viewportObject.GetComponent<Image>().color = new Color(.015f, .03f, .05f, .55f);
+            viewportObject.GetComponent<Mask>().showMaskGraphic = false;
+
+            GameObject contentObject = new GameObject("Patch notes | Scroll content", typeof(RectTransform));
+            contentObject.transform.SetParent(viewportObject.transform, false);
+            RectTransform content = contentObject.GetComponent<RectTransform>();
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(.5f, 1f);
+            content.anchoredPosition = Vector2.zero;
+            content.sizeDelta = new Vector2(0f, 1120f);
+
+            GameObject notesObject = new GameObject("Patch notes | Text", typeof(RectTransform), typeof(Text));
+            notesObject.transform.SetParent(contentObject.transform, false);
+            RectTransform notesRect = notesObject.GetComponent<RectTransform>();
+            notesRect.anchorMin = new Vector2(.03f, 0f);
+            notesRect.anchorMax = new Vector2(.97f, 1f);
+            notesRect.offsetMin = new Vector2(0f, 12f);
+            notesRect.offsetMax = new Vector2(0f, -12f);
+            Text notes = notesObject.GetComponent<Text>();
+            notes.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            notes.fontSize = 18;
+            notes.color = new Color(.82f, .89f, .97f);
+            notes.alignment = TextAnchor.UpperLeft;
+            notes.horizontalOverflow = HorizontalWrapMode.Wrap;
+            notes.verticalOverflow = VerticalWrapMode.Overflow;
+            notes.raycastTarget = false;
+            notes.text =
+                "v136 — GAMEPLAY\n" +
+                "• Added health bars and floating damage numbers.\n" +
+                "• Added configurable gameplay key bindings.\n" +
+                "• ESC opens a local menu without pausing the hosted match.\n" +
+                "• Camera mode switches: scroll up = first person, down = third person.\n\n" +
+                "v131 — MENU & INPUT\n" +
+                "• Improved menu EventSystem and button input setup.\n" +
+                "• Added input diagnostics.\n\n" +
+                "v125 — SPELLS & CAMERA\n" +
+                "• Enlarged the 3D fireball and improved its impact/trail effects.\n" +
+                "• Added the centered aiming reticle and camera mode switching.\n\n" +
+                "Use the mouse wheel over this panel to scroll through older notes.";
+
+            ScrollRect scroll = panel.AddComponent<ScrollRect>();
+            scroll.viewport = viewport;
+            scroll.content = content;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 34f;
         }
 
         private static void EnsureUiInput()
