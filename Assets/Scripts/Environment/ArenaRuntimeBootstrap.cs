@@ -142,8 +142,8 @@ namespace ArcaneRush
             // Tile roots are scaled to 12 units and spaced 6 units apart; this guarantees a continuous walkable surface.
             BoxCollider platform = tile.GetComponent<BoxCollider>();
             if (platform == null) platform = tile.AddComponent<BoxCollider>();
-            platform.center = new Vector3(0f, -.495f, 0f);
-            platform.size = new Vector3(1f, .08f, 1f);
+            platform.center = new Vector3(0f, -.005f, 0f);
+            platform.size = new Vector3(1f, .01f, 1f);
             platform.isTrigger = false;
         }
     }
