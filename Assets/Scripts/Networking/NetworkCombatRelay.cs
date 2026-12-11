@@ -68,14 +68,15 @@ namespace ArcaneRush
             Vector3 point = origin + direction * 11f;
             if (Physics.Raycast(origin, direction, out RaycastHit hit, 42f)) point = hit.point;
 
-            float radius = element == (int)SpellElement.Toxic ? 5.2f :
-                element == (int)SpellElement.Stone ? 2.6f :
-                element == (int)SpellElement.Lightning ? 3.6f : 4.2f;
-            float damage = element == (int)SpellElement.Toxic ? 18f :
-                element == (int)SpellElement.Lightning ? 18f : 12f;
-            float duration = element == (int)SpellElement.Toxic ? 5.2f :
-                element == (int)SpellElement.Stone ? 2f : 3.5f;
             int safeElement = Mathf.Clamp(element, 0, 5);
+            SpellElement safeSpell = (SpellElement)safeElement;
+            float radius = safeSpell == SpellElement.Toxic ? 5.2f :
+                safeSpell == SpellElement.Stone ? 2.6f :
+                safeSpell == SpellElement.Lightning ? 3.6f : 4.2f;
+            float damage = safeSpell == SpellElement.Toxic ? 18f :
+                safeSpell == SpellElement.Lightning ? 18f : 12f;
+            float duration = safeSpell == SpellElement.Toxic ? 5.2f :
+                safeSpell == SpellElement.Stone ? 2f : 3.5f;
             fields.Add(new FieldState
             {
                 Position = point,
