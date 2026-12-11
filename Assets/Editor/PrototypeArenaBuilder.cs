@@ -18,6 +18,7 @@ public static class PrototypeArenaBuilder
     private const string AlternativeCharacterModelPath = ImportedModels + "Characters/AlternativeCharacter.glb";
     private const string FireballModelPath = ImportedModels + "Effects/fireball.glb";
     private const string ToxicCloudModelPath = ImportedModels + "Effects/toxic.glb";
+    private const string EarthProjectileModelPath = ImportedModels + "Effects/pekajaca-ziemia.glb";
     private const string BreezeIslandModelPath = ImportedModels + "Maps/BreezeIsland2_Draco.glb";
     private static Material kenneyMaterial;
 
@@ -41,6 +42,7 @@ public static class PrototypeArenaBuilder
         if (File.Exists(AlternativeCharacterModelPath)) EnsureImportedModel(AlternativeCharacterModelPath);
         if (File.Exists(FireballModelPath)) EnsureImportedModel(FireballModelPath);
         if (File.Exists(ToxicCloudModelPath)) EnsureImportedModel(ToxicCloudModelPath);
+        if (File.Exists(EarthProjectileModelPath)) EnsureImportedModel(EarthProjectileModelPath);
         if (File.Exists(BreezeIslandModelPath)) EnsureImportedModel(BreezeIslandModelPath);
         CreateCharacterPrefabs();
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -392,7 +394,8 @@ public static class PrototypeArenaBuilder
         GameObject frost = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "23-element-water.glb");
         GameObject lightning = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "21-element-lightning.glb");
         GameObject wind = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "22-element-air.glb");
-        GameObject stone = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "25-element-earth.glb");
+        GameObject stone = AssetDatabase.LoadAssetAtPath<GameObject>(EarthProjectileModelPath);
+        if (stone == null) stone = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "25-element-earth.glb");
         GameObject wall = AssetDatabase.LoadAssetAtPath<GameObject>(Kenney + "wall.fbx");
         GameObject[] projectiles = { fireball, frost, lightning, wind, stone, toxicCloud };
 
