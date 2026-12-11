@@ -1,1 +1,1 @@
-Assets/Art/ImportedDesktopModels/Maps/BreezeIsland2.glb filter=lfs diff=lfs merge=lfs -text
+# Breeze Island 2 is stored as a compact Draco-compressed GLB in regular Git; no LFS pointer is required.
