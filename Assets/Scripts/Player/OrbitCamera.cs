@@ -49,9 +49,12 @@ namespace ArcaneRush
             pitch -= Input.GetAxis("Mouse Y") * sensitivity * (GameSettings.MouseSensitivity / 3f);
             pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
 
-            float scroll = Input.GetAxis("Mouse ScrollWheel");
-            if (scroll < -.01f) SetFirstPerson(true);
-            else if (scroll > .01f) SetFirstPerson(false);
+            if (!Input.GetKey(GameKeyBindings.Get(GameAction.SpellWheel)))
+            {
+                float scroll = Input.GetAxis("Mouse ScrollWheel");
+                if (scroll > .01f) SetFirstPerson(true);
+                else if (scroll < -.01f) SetFirstPerson(false);
+            }
         }
 
         private void LateUpdate()

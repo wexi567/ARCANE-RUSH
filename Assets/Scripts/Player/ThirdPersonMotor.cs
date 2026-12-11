@@ -45,6 +45,14 @@ namespace ArcaneRush
 
         private void Update()
         {
+            if (PauseMenu.GameplayInputBlocked)
+            {
+                planarVelocity = Vector3.zero;
+                verticalVelocity += gravity * Time.deltaTime;
+                controller.Move(Vector3.up * verticalVelocity * Time.deltaTime);
+                return;
+            }
+
             if (transform.position.y < -12f)
             {
                 controller.enabled = false;
@@ -68,7 +76,7 @@ namespace ArcaneRush
                 jumpsRemaining = 2;
             }
 
-            Vector2 input = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+            Vector2 input = new Vector2(GameKeyBindings.Horizontal(), GameKeyBindings.Vertical());
             input = Vector2.ClampMagnitude(input, 1f);
             Vector3 forward = cameraTransform != null ? cameraTransform.forward : transform.forward;
             Vector3 right = cameraTransform != null ? cameraTransform.right : transform.right;
@@ -78,7 +86,7 @@ namespace ArcaneRush
             right.Normalize();
             Vector3 desiredDirection = (forward * input.y + right * input.x).normalized;
 
-            if (Input.GetKeyDown(KeyCode.LeftControl) && rollCooldownTimer <= 0f && rollTimer <= 0f)
+            if (Input.GetKeyDown(GameKeyBindings.Get(GameAction.Dodge)) && rollCooldownTimer <= 0f && rollTimer <= 0f)
             {
                 rollDirection = desiredDirection.sqrMagnitude > 0.01f ? desiredDirection : transform.forward;
                 rollTimer = rollDuration;
@@ -92,7 +100,7 @@ namespace ArcaneRush
             }
             else
             {
-                float speed = Input.GetKey(KeyCode.LeftShift) ? sprintSpeed : walkSpeed;
+                float speed = Input.GetKey(GameKeyBindings.Get(GameAction.Sprint)) ? sprintSpeed : walkSpeed;
                 Vector3 targetVelocity = desiredDirection * speed;
                 float control = grounded ? 1f : airControl;
                 planarVelocity = Vector3.MoveTowards(planarVelocity, targetVelocity, acceleration * control * Time.deltaTime);
@@ -107,7 +115,7 @@ namespace ArcaneRush
                 }
             }
 
-            if (Input.GetKeyDown(KeyCode.Space) && jumpsRemaining > 0)
+            if (Input.GetKeyDown(GameKeyBindings.Get(GameAction.Jump)) && jumpsRemaining > 0)
             {
                 verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
                 jumpsRemaining--;
@@ -116,7 +124,7 @@ namespace ArcaneRush
             verticalVelocity += gravity * Time.deltaTime;
             Vector3 motion = planarVelocity + Vector3.up * verticalVelocity;
             controller.Move(motion * Time.deltaTime);
-            UpdateAnimation(grounded, input.magnitude, Input.GetKey(KeyCode.LeftShift), rollTimer > 0f);
+            UpdateAnimation(grounded, input.magnitude, Input.GetKey(GameKeyBindings.Get(GameAction.Sprint)), rollTimer > 0f);
         }
 
         private void UpdateAnimation(bool grounded, float inputAmount, bool sprinting, bool rolling)

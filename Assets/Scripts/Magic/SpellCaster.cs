@@ -63,15 +63,19 @@ namespace ArcaneRush
 
         private void Update()
         {
-            if (Time.timeScale <= 0f) return;
+            if (Time.timeScale <= 0f || PauseMenu.GameplayInputBlocked) return;
             if (primaryTimer > 0f) primaryTimer -= Time.deltaTime;
             if (secondaryTimer > 0f) secondaryTimer -= Time.deltaTime;
             if (reactionTimer > 0f) reactionTimer -= Time.deltaTime;
             else ActiveReactionLabel = string.Empty;
-            if (Input.GetKey(KeyCode.Q)) return;
+            if (Input.GetKey(GameKeyBindings.Get(GameAction.SpellWheel))) return;
 
-            if (Input.GetMouseButtonDown(0)) CastPrimary();
-            if (Input.GetMouseButtonDown(1)) CastSecondary();
+            KeyCode primaryKey = GameKeyBindings.Get(GameAction.PrimarySpell);
+            KeyCode secondaryKey = GameKeyBindings.Get(GameAction.SecondarySpell);
+            bool primaryPressed = primaryKey == KeyCode.Mouse0 ? Input.GetMouseButtonDown(0) : Input.GetKeyDown(primaryKey);
+            bool secondaryPressed = secondaryKey == KeyCode.Mouse1 ? Input.GetMouseButtonDown(1) : Input.GetKeyDown(secondaryKey);
+            if (primaryPressed) CastPrimary();
+            if (secondaryPressed) CastSecondary();
         }
 
         public bool CastPrimary()
