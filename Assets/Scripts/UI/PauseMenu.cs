@@ -37,8 +37,28 @@ namespace ArcaneRush
             SetPaused(false);
         }
 
+        private void OnEnable()
+        {
+            if (!initialized && ShouldInitializeForLocalPlayer())
+                InitializeForLocalPlayer();
+        }
+
+        private bool ShouldInitializeForLocalPlayer()
+        {
+            NetworkObject networkObject = GetComponent<NetworkObject>();
+            if (networkObject == null) return true;
+
+            NetworkManager manager = NetworkManager.Singleton;
+            return networkObject.IsOwner ||
+                (manager != null && manager.IsHost && networkObject.OwnerClientId == manager.LocalClientId);
+        }
+
         private void Update()
         {
+            if (!initialized && ShouldInitializeForLocalPlayer())
+                InitializeForLocalPlayer();
+            if (!initialized) return;
+
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if (!paused) SetPaused(true);

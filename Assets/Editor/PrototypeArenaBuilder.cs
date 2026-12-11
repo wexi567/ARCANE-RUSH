@@ -36,12 +36,6 @@ public static class PrototypeArenaBuilder
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
         EnsureImportedModel(Village + "path-square.glb");
         EnsureImportedModel(WizardPath);
-        EnsureImportedModel(Village + "house-1.glb");
-        EnsureImportedModel(Village + "inn.glb");
-        EnsureImportedModel(Village + "bell-tower.glb");
-        EnsureImportedModel(Village + "blacksmith.glb");
-        EnsureImportedModel(Village + "well.glb");
-        EnsureImportedModel(Village + "bonfire-lit.glb");
         EnsureImportedModel("Assets/Art/ThirdParty/Quaternius/FantasyProps/dummy.glb");
         if (File.Exists(MainCharacterModelPath)) EnsureImportedModel(MainCharacterModelPath);
         if (File.Exists(AlternativeCharacterModelPath)) EnsureImportedModel(AlternativeCharacterModelPath);
@@ -56,8 +50,6 @@ public static class PrototypeArenaBuilder
         CreateFloorTilePrefab();
         bool hasBreezeIsland = BuildBreezeIsland();
         if (!hasBreezeIsland) BuildAssetBasedFloor();
-        BuildFortress();
-        BuildVillageSetDressing();
         BuildParkourRoutes();
         BuildElementalShrines();
         BuildArcaneLandmarks();
@@ -136,6 +128,7 @@ public static class PrototypeArenaBuilder
         Bounds bounds = GetCombinedBounds(map);
         float horizontalSize = Mathf.Max(bounds.size.x, bounds.size.z);
         float scale = horizontalSize > .01f ? Mathf.Clamp(72f / horizontalSize, .01f, 10f) : 1f;
+        scale *= 10f;
         map.transform.localScale = Vector3.one * scale;
         bounds = GetCombinedBounds(map);
         map.transform.position += new Vector3(-bounds.center.x, 0f, -bounds.center.z);

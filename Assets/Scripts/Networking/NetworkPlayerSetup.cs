@@ -18,7 +18,7 @@ namespace ArcaneRush
             selectedCharacter.OnValueChanged += OnCharacterChanged;
             playerNickname.OnValueChanged += OnNicknameChanged;
 
-            bool local = IsOwner;
+            bool local = IsOwner || (IsServer && OwnerClientId == NetworkManager.ServerClientId);
             ThirdPersonMotor motor = GetComponent<ThirdPersonMotor>();
             SpellCaster caster = GetComponent<SpellCaster>();
             SpellWheel wheel = GetComponent<SpellWheel>();

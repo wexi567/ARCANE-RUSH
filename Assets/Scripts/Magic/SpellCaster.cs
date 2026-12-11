@@ -98,7 +98,7 @@ namespace ArcaneRush
             if (networkCombat != null && networkCombat.IsSpawned)
                 networkCombat.RequestPrimary(origin, direction, element, damage, speed);
             else
-                SpawnProjectile(model, texture, origin, direction, damage, speed, ElementColors[(int)element], element == SpellElement.Fire ? .96f : element == SpellElement.Toxic ? .42f : .48f, element);
+                SpawnProjectile(model, texture, origin, direction, damage, speed, ElementColors[(int)element], element == SpellElement.Fire ? .96f : element == SpellElement.Toxic ? .14f : .48f, element);
             return true;
         }
 
@@ -166,7 +166,8 @@ namespace ArcaneRush
             {
                 GameObject visual = Instantiate(model, root.transform, false);
                 visual.name = "Imported replicated spell mesh";
-                visual.transform.localScale = Vector3.one * (element == SpellElement.Fire ? .96f : element == SpellElement.Toxic ? .42f : .48f);
+                visual.transform.localScale = Vector3.one * (element == SpellElement.Fire ? .96f : element == SpellElement.Toxic ? .14f : .48f);
+                if (element == SpellElement.Toxic) ApplyToxicTint(visual);
             }
             Texture2D texture = GetTexture(element);
             if (element == SpellElement.Fire) CreateFireballTrail(root.transform);
@@ -190,6 +191,7 @@ namespace ArcaneRush
         public void SpawnNetworkImpactVisual(Vector3 point, SpellElement element)
         {
             if (element == SpellElement.Fire) SpawnFireballImpact(point);
+            else if (element == SpellElement.Toxic) SpawnToxicImpactCloud(point);
             else SpawnParticleBurst(point, GetTexture(element), ElementColors[(int)element], 32, .8f);
         }
 
@@ -223,7 +225,7 @@ namespace ArcaneRush
             root.transform.SetPositionAndRotation(origin + direction * 1.1f, Quaternion.LookRotation(direction));
             SphereCollider hitbox = root.AddComponent<SphereCollider>();
             hitbox.isTrigger = true;
-            hitbox.radius = element == SpellElement.Fire ? .78f : .62f;
+            hitbox.radius = element == SpellElement.Fire ? .78f : element == SpellElement.Toxic ? .22f : .62f;
             Rigidbody body = root.AddComponent<Rigidbody>();
             body.useGravity = false;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
@@ -236,12 +238,13 @@ namespace ArcaneRush
                 visual.transform.localPosition = Vector3.zero;
                 visual.transform.localRotation = Quaternion.identity;
                 visual.transform.localScale = Vector3.one * scale;
+                if (element == SpellElement.Toxic) ApplyToxicTint(visual);
             }
 
             MagicProjectile projectile = root.AddComponent<MagicProjectile>();
             projectile.Initialize(this, damage, element, 5f);
             if (element == SpellElement.Fire) CreateFireballTrail(root.transform);
-            else
+            else if (element != SpellElement.Toxic)
             {
                 if (texture != null) CreateParticleEmitter(root.transform, texture, tint, true, 42f, .28f, .42f);
                 if (particleTextures != null && particleTextures.Length > 7 && particleTextures[7] != null)
@@ -282,16 +285,7 @@ namespace ArcaneRush
                     float diameter = Mathf.Max(bounds.size.x, bounds.size.z, .01f);
                     cloud.transform.localScale *= (radius * 1.8f) / diameter;
                 }
-                Color toxicGreen = new Color(.16f, .95f, .24f, .82f);
-                MaterialPropertyBlock block = new MaterialPropertyBlock();
-                foreach (Renderer renderer in renderers)
-                {
-                    if (renderer == null) continue;
-                    renderer.GetPropertyBlock(block);
-                    block.SetColor("_BaseColor", toxicGreen);
-                    block.SetColor("_Color", toxicGreen);
-                    renderer.SetPropertyBlock(block);
-                }
+                ApplyToxicTint(cloud);
             }
 
             Texture2D texture = GetTexture(SpellElement.Toxic);
@@ -424,8 +418,33 @@ namespace ArcaneRush
         {
             Texture2D texture = GetTexture(element);
             if (element == SpellElement.Fire) SpawnFireballImpact(point);
+            else if (element == SpellElement.Toxic) SpawnToxicImpactCloud(point);
             else SpawnParticleBurst(point, texture, ElementColors[(int)element], 32, .8f);
             DamageInRadius(point, 2.1f, damage * .35f, 3f);
+        }
+
+        private void SpawnToxicImpactCloud(Vector3 point)
+        {
+            GameObject cloud = new GameObject("Toxic impact cloud | grows to 300 percent");
+            cloud.transform.position = point + Vector3.up * .15f;
+            CreateToxicCloudVisual(cloud.transform, 1f);
+            cloud.AddComponent<ToxicCloudGrowth>().Initialize(8f, 3f);
+            Destroy(cloud, 8f);
+        }
+
+        private static void ApplyToxicTint(GameObject visual)
+        {
+            if (visual == null) return;
+            Color green = new Color(.16f, .95f, .24f, .96f);
+            MaterialPropertyBlock block = new MaterialPropertyBlock();
+            foreach (Renderer renderer in visual.GetComponentsInChildren<Renderer>(true))
+            {
+                if (renderer == null) continue;
+                renderer.GetPropertyBlock(block);
+                block.SetColor("_BaseColor", green);
+                block.SetColor("_Color", green);
+                renderer.SetPropertyBlock(block);
+            }
         }
 
         private void DamageInRadius(Vector3 point, float radius, float damage, float force)
@@ -572,6 +591,7 @@ namespace ArcaneRush
         private void OnTriggerEnter(Collider other)
         {
             if (owner != null && other.transform.IsChildOf(owner.transform)) return;
+            if (element == SpellElement.Toxic && other.isTrigger) return;
             if (other.TryGetComponent(out TrainingDummy dummy))
                 dummy.ApplyDamage(damage, GetComponent<Rigidbody>().linearVelocity.normalized * 5f);
             if (owner != null) owner.HandleProjectileImpact(transform.position, element, damage);
@@ -652,6 +672,29 @@ namespace ArcaneRush
             transform.position += direction * speed * Time.deltaTime;
             remaining -= Time.deltaTime;
             if (remaining <= 0f) Destroy(gameObject);
+        }
+    }
+
+    public sealed class ToxicCloudGrowth : MonoBehaviour
+    {
+        private float duration = 8f;
+        private float maximumScale = 3f;
+        private float elapsed;
+
+        public void Initialize(float lifetime, float finalScale)
+        {
+            duration = Mathf.Max(.01f, lifetime);
+            maximumScale = Mathf.Max(1f, finalScale);
+            elapsed = 0f;
+            transform.localScale = Vector3.one;
+        }
+
+        private void Update()
+        {
+            elapsed += Time.deltaTime;
+            float progress = Mathf.Clamp01(elapsed / duration);
+            float scale = Mathf.Lerp(1f, maximumScale, progress);
+            transform.localScale = Vector3.one * scale;
         }
     }
 }
