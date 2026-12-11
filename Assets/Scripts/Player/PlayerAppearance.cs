@@ -61,7 +61,7 @@ namespace ArcaneRush
             nameplate.text = SanitizeNickname(nickname);
         }
 
-        public static void EnsureImportedMaterialColors(GameObject visual)
+        public static void EnsureImportedMaterialColors(GameObject visual, bool forceVertexColorShader = false)
         {
             if (visual == null) return;
 
@@ -76,6 +76,8 @@ namespace ArcaneRush
                 Debug.LogWarning("ARCANE RUSH: no compatible shader was found for imported materials.");
                 return;
             }
+            if (forceVertexColorShader && importedShader.name != "ArcaneRush/GLTF Vertex Color Lit")
+                throw new System.InvalidOperationException("The map requires the dedicated GLTF vertex-color shader, but it was not loaded.");
 
             int converted = 0;
             int textured = 0;
@@ -97,11 +99,11 @@ namespace ArcaneRush
                     if (source == null) continue;
                     string shaderName = source.shader != null ? source.shader.name : string.Empty;
                     bool unsupported = source.shader == null || !source.shader.isSupported;
-                    // Keep supported glTFast PBR materials intact: they carry the complete
-                    // metallic/roughness pipeline, base-color texture, vertex colors and factors.
-                    // Replacing every glTF material with the simplified fallback shader strips
-                    // PBR inputs and was causing imported characters to appear gray/untextured.
-                    if (!unsupported) continue;
+                    // Keep character glTFast PBR materials intact. The Breeze Island map is
+                    // different: its 943 imported meshes carry COLOR_0 vertex-color streams,
+                    // so force the dedicated shader that actually multiplies those colors.
+                    if (!forceVertexColorShader && !unsupported) continue;
+                    if (source.shader == importedShader) continue;
 
                     string sourceBaseTextureProperty = null;
                     string[] textureProperties = source.GetTexturePropertyNames();
