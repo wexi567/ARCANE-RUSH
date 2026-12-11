@@ -10,6 +10,7 @@ PlayerSettings:
   bundleVersion: 4.0.5
   m_ActiveColorSpace: 1
   runInBackground: 1
+  activeInputHandler: 2
   usePlayerLog: 1
   cloudProjectId: 36bd9c98-24f8-45ea-ab3b-3081fed77084
   projectName: ARCANE RUSH
