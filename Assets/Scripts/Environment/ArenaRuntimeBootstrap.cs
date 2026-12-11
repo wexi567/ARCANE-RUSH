@@ -175,15 +175,26 @@ namespace ArcaneRush
             return false;
         }
 
+        private static bool HasRenderableGeometry(Renderer renderer)
+        {
+            if (renderer == null) return false;
+
+            MeshFilter filter = renderer.GetComponent<MeshFilter>();
+            if (filter != null && filter.sharedMesh != null) return true;
+
+            SkinnedMeshRenderer skinned = renderer as SkinnedMeshRenderer;
+            return skinned != null && skinned.sharedMesh != null;
+        }
+
         private static bool HasVisibleFloorMesh(GameObject root)
         {
             if (root == null) return false;
             foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
             {
-                if (renderer == null || renderer.GetComponent<MeshFilter>() == null) continue;
-                MeshFilter filter = renderer.GetComponent<MeshFilter>();
-                if (filter.sharedMesh == null) continue;
-                Vector3 size = filter.sharedMesh.bounds.size;
+                if (renderer == null || !HasRenderableGeometry(renderer)) continue;
+                // Renderer.bounds is in world space and remains valid when imported GLB
+                // meshes are nested, scaled, or represented by a skinned renderer.
+                Vector3 size = renderer.bounds.size;
                 if (size.x > .05f && size.z > .05f) return true;
             }
             return false;
@@ -194,7 +205,7 @@ namespace ArcaneRush
             if (root == null) return;
             foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
             {
-                if (renderer == null || renderer.GetComponent<MeshFilter>() == null) continue;
+                if (renderer == null || !HasRenderableGeometry(renderer)) continue;
                 renderer.enabled = true;
                 renderer.gameObject.SetActive(true);
             }
