@@ -50,8 +50,8 @@ namespace ArcaneRush
             pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
 
             float scroll = Input.GetAxis("Mouse ScrollWheel");
-            if (scroll < -.01f) SetFirstPerson(true);
-            else if (scroll > .01f) SetFirstPerson(false);
+            if (scroll > .01f) SetFirstPerson(true);
+            else if (scroll < -.01f) SetFirstPerson(false);
         }
 
         private void LateUpdate()
