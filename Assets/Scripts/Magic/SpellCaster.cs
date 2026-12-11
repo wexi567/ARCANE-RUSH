@@ -427,8 +427,8 @@ namespace ArcaneRush
         {
             GameObject cloud = new GameObject("Toxic impact cloud | grows to 300 percent");
             cloud.transform.position = point + Vector3.up * .15f;
-            CreateToxicCloudVisual(cloud.transform, 1f);
-            cloud.AddComponent<ToxicCloudGrowth>().Initialize(8f, 3f);
+            CreateToxicCloudVisual(cloud.transform, 3f);
+            cloud.AddComponent<ToxicCloudGrowth>().Initialize(8f, 3f, 5f);
             Destroy(cloud, 8f);
         }
 
@@ -442,6 +442,8 @@ namespace ArcaneRush
                 if (renderer == null) continue;
                 renderer.GetPropertyBlock(block);
                 block.SetColor("_BaseColor", green);
+                block.SetColor("_BaseColorFactor", green);
+                block.SetColor("_ColorFactor", green);
                 block.SetColor("_Color", green);
                 renderer.SetPropertyBlock(block);
             }
@@ -677,23 +679,25 @@ namespace ArcaneRush
 
     public sealed class ToxicCloudGrowth : MonoBehaviour
     {
-        private float duration = 8f;
-        private float maximumScale = 3f;
+        private float growthDuration = 8f / 3f;
+        private float initialScale = 3f;
+        private float maximumScale = 5f;
         private float elapsed;
 
-        public void Initialize(float lifetime, float finalScale)
+        public void Initialize(float lifetime, float startScale, float finalScale)
         {
-            duration = Mathf.Max(.01f, lifetime);
-            maximumScale = Mathf.Max(1f, finalScale);
+            growthDuration = Mathf.Max(.01f, lifetime / 3f);
+            initialScale = Mathf.Max(.01f, startScale);
+            maximumScale = Mathf.Max(initialScale, finalScale);
             elapsed = 0f;
-            transform.localScale = Vector3.one;
+            transform.localScale = Vector3.one * initialScale;
         }
 
         private void Update()
         {
             elapsed += Time.deltaTime;
-            float progress = Mathf.Clamp01(elapsed / duration);
-            float scale = Mathf.Lerp(1f, maximumScale, progress);
+            float progress = Mathf.Clamp01(elapsed / growthDuration);
+            float scale = Mathf.Lerp(initialScale, maximumScale, progress);
             transform.localScale = Vector3.one * scale;
         }
     }

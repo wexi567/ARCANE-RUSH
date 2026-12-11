@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 namespace ArcaneRush
 {
@@ -11,15 +12,14 @@ namespace ArcaneRush
         [SerializeField] private float minPitch = -25f;
         [SerializeField] private float maxPitch = 70f;
         [SerializeField] private float followSharpness = 16f;
-        [SerializeField] private float firstPersonHeight = 1.62f;
-        [SerializeField] private float firstPersonForwardOffset = .12f;
+        [SerializeField] private float firstPersonHeight = 1.68f;
+        [SerializeField] private float firstPersonForwardOffset = .22f;
         [SerializeField] private float transitionSharpness = 18f;
 
         private float yaw;
         private float pitch = 15f;
         private bool firstPerson;
-        private Renderer[] targetRenderers;
-        private bool[] originalRendererStates;
+        private readonly Dictionary<Renderer, bool> targetRendererStates = new Dictionary<Renderer, bool>();
         private Transform cachedTarget;
 
         public bool IsFirstPerson => firstPerson;
@@ -83,32 +83,35 @@ namespace ArcaneRush
         private void CacheTargetRenderers()
         {
             if (target == null) return;
-            cachedTarget = target;
-            targetRenderers = target.GetComponentsInChildren<Renderer>(true);
-            originalRendererStates = new bool[targetRenderers.Length];
-            for (int i = 0; i < targetRenderers.Length; i++)
-                originalRendererStates[i] = targetRenderers[i] != null && targetRenderers[i].enabled;
+            if (cachedTarget != target)
+            {
+                RestoreTargetRenderers();
+                cachedTarget = target;
+            }
+
+            // Refresh continuously: network appearance models can be instantiated after the camera attaches.
+            foreach (Renderer renderer in target.GetComponentsInChildren<Renderer>(true))
+            {
+                if (renderer == null || targetRendererStates.ContainsKey(renderer)) continue;
+                targetRendererStates.Add(renderer, renderer.enabled);
+            }
         }
 
         private void ApplyTargetVisibility()
         {
             if (target == null) return;
-            if (cachedTarget != target || targetRenderers == null) CacheTargetRenderers();
-            if (targetRenderers == null) return;
-
-            for (int i = 0; i < targetRenderers.Length; i++)
-                if (targetRenderers[i] != null)
-                    targetRenderers[i].enabled = firstPerson ? false : originalRendererStates[i];
+            CacheTargetRenderers();
+            foreach (KeyValuePair<Renderer, bool> entry in targetRendererStates)
+                if (entry.Key != null)
+                    entry.Key.enabled = firstPerson ? false : entry.Value;
         }
 
         private void RestoreTargetRenderers()
         {
-            if (targetRenderers == null) return;
-            for (int i = 0; i < targetRenderers.Length; i++)
-                if (targetRenderers[i] != null)
-                    targetRenderers[i].enabled = originalRendererStates[i];
-            targetRenderers = null;
-            originalRendererStates = null;
+            foreach (KeyValuePair<Renderer, bool> entry in targetRendererStates)
+                if (entry.Key != null)
+                    entry.Key.enabled = entry.Value;
+            targetRendererStates.Clear();
             cachedTarget = null;
         }
 

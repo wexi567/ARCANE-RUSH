@@ -598,6 +598,8 @@ public static class PrototypeArenaBuilder
             throw new System.InvalidOperationException("Imported model contains no visible renderers: " + path);
         GameObject instance = Object.Instantiate(source);
         instance.name = name;
+        if (name == "Breeze Island 2 | map")
+            PlayerAppearance.EnsureImportedMaterialColors(instance);
         instance.transform.position = position;
         instance.transform.rotation = Quaternion.Euler(0f,yaw,0f);
         instance.transform.localScale = scale;

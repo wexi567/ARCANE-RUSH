@@ -49,7 +49,7 @@ namespace ArcaneRush
                 : "Character Visual | Main";
             visual.transform.localPosition = Vector3.zero;
             visual.transform.localRotation = Quaternion.identity;
-            EnsureCharacterMaterialColors(visual);
+            EnsureImportedMaterialColors(visual);
             NormalizeVisual(visual, 1.8f);
 
             Animation animation = visual.GetComponentInChildren<Animation>(true);
@@ -61,13 +61,14 @@ namespace ArcaneRush
             nameplate.text = SanitizeNickname(nickname);
         }
 
-        private static void EnsureCharacterMaterialColors(GameObject visual)
+        public static void EnsureImportedMaterialColors(GameObject visual)
         {
+            if (visual == null) return;
             Shader litShader = Shader.Find("Universal Render Pipeline/Lit");
             if (litShader == null) litShader = Shader.Find("Standard");
             if (litShader == null)
             {
-                Debug.LogWarning("ARCANE RUSH: no compatible lit shader was found for imported character materials.");
+                Debug.LogWarning("ARCANE RUSH: no compatible lit shader was found for imported materials.");
                 return;
             }
 
@@ -82,27 +83,32 @@ namespace ArcaneRush
                     Material source = materials[i];
                     if (source == null) continue;
                     string shaderName = source.shader != null ? source.shader.name : string.Empty;
-                    bool gltfMaterial = shaderName.IndexOf("glTF", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                    bool gltfMaterial = shaderName.IndexOf("gltf", System.StringComparison.OrdinalIgnoreCase) >= 0;
                     bool unsupported = source.shader == null || !source.shader.isSupported;
                     if (!gltfMaterial && !unsupported) continue;
 
-                    Texture baseMap = source.GetTexture("_BaseColorMap");
+                    Texture baseMap = source.GetTexture("_BaseColorTexture");
+                    if (baseMap == null) baseMap = source.GetTexture("_BaseColorMap");
                     if (baseMap == null) baseMap = source.GetTexture("_BaseMap");
                     if (baseMap == null) baseMap = source.GetTexture("_MainTex");
                     if (baseMap == null) baseMap = source.mainTexture;
-                    if (baseMap == null && !unsupported) continue;
 
-                    Color baseColor = source.HasProperty("_BaseColor")
-                        ? source.GetColor("_BaseColor")
-                        : source.HasProperty("_Color") ? source.GetColor("_Color") : Color.white;
+                    Color baseColor = Color.white;
+                    if (source.HasProperty("_BaseColorFactor")) baseColor = source.GetColor("_BaseColorFactor");
+                    else if (source.HasProperty("_BaseColor")) baseColor = source.GetColor("_BaseColor");
+                    else if (source.HasProperty("_ColorFactor")) baseColor = source.GetColor("_ColorFactor");
+                    else if (source.HasProperty("_Color")) baseColor = source.GetColor("_Color");
+
                     Material compatible = new Material(litShader);
-                    compatible.name = source.name + " | URP compatible";
-                    compatible.color = baseColor;
+                    compatible.name = source.name + " | ARCANE URP material";
                     if (compatible.HasProperty("_BaseColor")) compatible.SetColor("_BaseColor", baseColor);
+                    if (compatible.HasProperty("_Color")) compatible.SetColor("_Color", baseColor);
                     if (compatible.HasProperty("_BaseMap") && baseMap != null) compatible.SetTexture("_BaseMap", baseMap);
                     if (compatible.HasProperty("_MainTex") && baseMap != null) compatible.SetTexture("_MainTex", baseMap);
+                    compatible.mainTexture = baseMap;
 
-                    Texture normalMap = source.GetTexture("_NormalMap");
+                    Texture normalMap = source.GetTexture("_NormalTexture");
+                    if (normalMap == null) normalMap = source.GetTexture("_NormalMap");
                     if (normalMap == null) normalMap = source.GetTexture("_BumpMap");
                     if (normalMap != null && compatible.HasProperty("_BumpMap"))
                     {
@@ -110,7 +116,8 @@ namespace ArcaneRush
                         compatible.EnableKeyword("_NORMALMAP");
                     }
 
-                    Texture emissionMap = source.GetTexture("_EmissiveMap");
+                    Texture emissionMap = source.GetTexture("_EmissiveTexture");
+                    if (emissionMap == null) emissionMap = source.GetTexture("_EmissiveMap");
                     if (emissionMap == null) emissionMap = source.GetTexture("_EmissionMap");
                     if (emissionMap != null && compatible.HasProperty("_EmissionMap"))
                     {
@@ -122,12 +129,11 @@ namespace ArcaneRush
                     changed = true;
                     converted++;
                 }
-
                 if (changed) renderer.sharedMaterials = materials;
             }
 
             if (converted > 0)
-                Debug.Log("ARCANE RUSH: restored imported hero base-color materials (" + converted + " material slots). ");
+                Debug.Log("ARCANE RUSH: converted " + converted + " imported GLB material slots to URP Lit while preserving base-color textures.");
         }
 
         public void PlaceOnGround()
