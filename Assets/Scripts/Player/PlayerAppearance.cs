@@ -67,7 +67,8 @@ namespace ArcaneRush
 
             // This shader explicitly multiplies the glTF base texture/factor by mesh vertex
             // colors. Replacing glTFast materials with URP/Lit alone drops that vertex data.
-            Shader importedShader = Shader.Find("ArcaneRush/GLTF Vertex Color Lit");
+            Shader importedShader = Resources.Load<Shader>("Shaders/GLTFVertexColorLit");
+            if (importedShader == null) importedShader = Shader.Find("ArcaneRush/GLTF Vertex Color Lit");
             if (importedShader == null) importedShader = Shader.Find("Universal Render Pipeline/Lit");
             if (importedShader == null) importedShader = Shader.Find("Standard");
             if (importedShader == null)
