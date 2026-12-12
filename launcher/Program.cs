@@ -224,7 +224,7 @@ internal sealed class LauncherForm : Form
 
     private static string ValidateRelativePath(string relativePath)
     {
-        var normalized = relativePath.Replace('\\\\', '/');
+        var normalized = relativePath.Replace('\\', '/');
         if (Path.IsPathRooted(normalized) || normalized.Split('/').Any(part =>
             part.Length == 0 || part == "." || part == ".." || part.Contains(':')))
             throw new InvalidDataException("Manifest zawiera niebezpieczną ścieżkę pliku.");
