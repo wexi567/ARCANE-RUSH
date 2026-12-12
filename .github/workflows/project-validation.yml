@@ -125,7 +125,11 @@ jobs:
           Compress-Archive -Path "LauncherPublish/*" -DestinationPath $launcherZip -Force
           $gameUrl = "https://github.com/${{ github.repository }}/releases/download/$tag/$gameZip"
           $launcherUrl = "https://github.com/${{ github.repository }}/releases/download/$tag/$launcherZip"
-          @{version=$version;download_url=$gameUrl} | ConvertTo-Json -Compress | Set-Content -Path version.json -Encoding utf8
+          $manifestUrl = "https://github.com/${{ github.repository }}/releases/download/$tag/files-manifest.json"
+          New-Item -ItemType Directory -Force -Path "release-assets" | Out-Null
+          & ./tools/Create-DeltaManifest.ps1 -BuildDirectory "Build/Windows" -Version $version -Repository "${{ github.repository }}" -OutputDirectory "release-assets"
+          if (!(Test-Path "release-assets/files-manifest.json")) { throw "Delta manifest was not generated." }
+          @{version=$version;download_url=$gameUrl;files_manifest_url=$manifestUrl} | ConvertTo-Json -Compress | Set-Content -Path version.json -Encoding utf8
           @{version=$version;download_url=$launcherUrl} | ConvertTo-Json -Compress | Set-Content -Path launcher_version.json -Encoding utf8
       - name: Recheck main before publishing
         id: release-latest
@@ -147,6 +151,7 @@ jobs:
           files: |
             ARCANE-RUSH-Game-${{ github.run_number }}.zip
             ARCANE-RUSH-Launcher-${{ github.run_number }}.zip
+            release-assets/*
             version.json
             launcher_version.json
           fail_on_unmatched_files: true
