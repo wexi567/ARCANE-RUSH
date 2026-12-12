@@ -333,14 +333,12 @@ internal sealed class LauncherForm : Form
             detail.Text = $"Pobrano zmienione pliki: {completed}/{changed.Count}";
         }
 
-        foreach (var file in Directory.EnumerateFiles(staged, "*", SearchOption.AllDirectories).ToArray())
+        foreach (var oldFile in installed.files)
         {
-            var relative = Path.GetRelativePath(staged, file);
-            if (relative.Equals("version.txt", StringComparison.OrdinalIgnoreCase) ||
-                relative.Equals("files-manifest.json", StringComparison.OrdinalIgnoreCase))
-                continue;
-            if (!keep.Contains(relative))
-                File.Delete(file);
+            var relative = ValidateRelativePath(oldFile.path);
+            if (keep.Contains(relative)) continue;
+            var obsoletePath = Path.Combine(staged, relative);
+            if (File.Exists(obsoletePath)) File.Delete(obsoletePath);
         }
         foreach (var dir in Directory.EnumerateDirectories(staged, "*", SearchOption.AllDirectories)
             .OrderByDescending(x => x.Length))
