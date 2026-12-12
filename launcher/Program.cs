@@ -9,6 +9,20 @@ internal sealed class UpdateManifest
 {
     public string version { get; set; } = "";
     public string download_url { get; set; } = "";
+    public string files_manifest_url { get; set; } = "";
+}
+
+internal sealed class GameFilesManifest
+{
+    public string version { get; set; } = "";
+    public List<GameFile> files { get; set; } = [];
+}
+
+internal sealed class GameFile
+{
+    public string path { get; set; } = "";
+    public string sha256 { get; set; } = "";
+    public string download_url { get; set; } = "";
 }
 
 internal static class Program
@@ -36,6 +50,7 @@ internal sealed class LauncherForm : Form
     private readonly Button action = new();
     private string gameDownloadUrl = "";
     private string pendingGameVersion = "";
+    private GameFilesManifest? latestFilesManifest;
     private bool busy;
 
     public LauncherForm(bool autoUpdateGame)
@@ -116,19 +131,38 @@ internal sealed class LauncherForm : Form
             var manifest = await ReadManifest(GameManifestUrl);
             pendingGameVersion = manifest.version;
             gameDownloadUrl = manifest.download_url;
+            latestFilesManifest = null;
+            if (!string.IsNullOrWhiteSpace(manifest.files_manifest_url))
+            {
+                ValidateReleaseUrl(manifest.files_manifest_url);
+                var json = await Http.GetStringAsync(manifest.files_manifest_url);
+                latestFilesManifest = JsonSerializer.Deserialize<GameFilesManifest>(json,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                ValidateFilesManifest(latestFilesManifest);
+            }
+
             var executable = Path.Combine(gameDirectory, GameExecutable);
             var installed = ReadVersion(Path.Combine(gameDirectory, "version.txt"), "0");
-            if (!File.Exists(executable) || CompareVersions(pendingGameVersion, installed) > 0)
+            var installedManifestPath = Path.Combine(gameDirectory, "files-manifest.json");
+            var hasBaseline = File.Exists(installedManifestPath) && latestFilesManifest is not null;
+            var needsUpdate = !File.Exists(executable) ||
+                CompareVersions(pendingGameVersion, installed) > 0 ||
+                (latestFilesManifest is not null && !hasBaseline);
+
+            if (needsUpdate)
             {
                 status.Text = File.Exists(executable)
                     ? $"Dostępna aktualizacja gry: {pendingGameVersion}"
                     : $"Pierwsza instalacja gry: {pendingGameVersion}";
-                detail.Text = "Launcher pobierze i zainstaluje aktualne pliki.";
+                detail.Text = hasBaseline
+                    ? "Pobierane będą tylko nowe i zmienione pliki."
+                    : "Wymagana jest pełna instalacja bazowa.";
                 action.Text = File.Exists(executable) ? "AKTUALIZUJ GRĘ" : "POBIERZ GRĘ";
                 SetBusy(false);
                 if (autoUpdateGame) await DownloadGame();
                 return;
             }
+
             status.Text = "Gra jest aktualna.";
             detail.Text = $"Zainstalowana wersja: {installed}";
             action.Text = "GRAJ";
@@ -161,6 +195,42 @@ internal sealed class LauncherForm : Form
         return manifest;
     }
 
+    private static void ValidateReleaseUrl(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+            uri.Scheme != Uri.UriSchemeHttps ||
+            (uri.Host != "github.com" && uri.Host != "objects.githubusercontent.com"))
+            throw new InvalidDataException("Manifest zawiera niedozwolony adres pliku aktualizacji.");
+    }
+
+    private static void ValidateFilesManifest(GameFilesManifest? manifest)
+    {
+        if (manifest is null || string.IsNullOrWhiteSpace(manifest.version) || manifest.files is null)
+            throw new InvalidDataException("Manifest plików jest nieprawidłowy.");
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in manifest.files)
+        {
+            if (string.IsNullOrWhiteSpace(file.path) ||
+                string.IsNullOrWhiteSpace(file.sha256) ||
+                file.sha256.Length != 64 ||
+                !file.sha256.All(Uri.IsHexDigit) ||
+                string.IsNullOrWhiteSpace(file.download_url) ||
+                !seen.Add(file.path))
+                throw new InvalidDataException("Manifest zawiera nieprawidłowy lub powtórzony wpis.");
+            ValidateRelativePath(file.path);
+            ValidateReleaseUrl(file.download_url);
+        }
+    }
+
+    private static string ValidateRelativePath(string relativePath)
+    {
+        var normalized = relativePath.Replace('\\\\', '/');
+        if (Path.IsPathRooted(normalized) || normalized.Split('/').Any(part =>
+            part.Length == 0 || part == "." || part == ".." || part.Contains(':')))
+            throw new InvalidDataException("Manifest zawiera niebezpieczną ścieżkę pliku.");
+        return normalized.Replace('/', Path.DirectorySeparatorChar);
+    }
+
     private async Task OnAction()
     {
         if (busy) return;
@@ -172,44 +242,33 @@ internal sealed class LauncherForm : Form
     private async Task DownloadGame()
     {
         if (string.IsNullOrWhiteSpace(gameDownloadUrl)) { await CheckGame(); return; }
-        SetBusy(true, "Pobieranie aktualizacji gry...", "Pobieranie archiwum z GitHub Releases.");
+        var canPatch = latestFilesManifest is not null &&
+            File.Exists(Path.Combine(gameDirectory, "files-manifest.json")) &&
+            File.Exists(Path.Combine(gameDirectory, GameExecutable));
+        SetBusy(true, canPatch ? "Przygotowywanie aktualizacji różnicowej..." : "Pobieranie gry...",
+            canPatch ? "Porównywanie sum SHA-256 zainstalowanych plików." : "Pobieranie pełnego archiwum bazowego.");
+
         var temp = Path.Combine(Path.GetTempPath(), "ArcaneRushUpdate", Guid.NewGuid().ToString("N"));
         var zip = Path.Combine(temp, "game.zip");
-        var extracted = Path.Combine(root, ".arcane-game-stage-" + Guid.NewGuid().ToString("N"));
+        var staged = Path.Combine(root, ".arcane-game-stage-" + Guid.NewGuid().ToString("N"));
         try
         {
             Directory.CreateDirectory(temp);
-            await DownloadFile(gameDownloadUrl, zip);
-            status.Text = "Instalowanie aktualizacji...";
-            detail.Text = "Weryfikowanie i rozpakowywanie plików.";
-            SafeExtract(zip, extracted);
-            if (!File.Exists(Path.Combine(extracted, GameExecutable)))
-                throw new InvalidDataException($"Archiwum nie zawiera {GameExecutable}.");
-            File.WriteAllText(Path.Combine(extracted, "version.txt"), pendingGameVersion);
-            var runningGames = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(GameExecutable));
-            if (runningGames.Length > 0)
+            if (canPatch)
+                await StageDifferentialUpdate(staged);
+            else
             {
-                var ids = string.Join(", ", runningGames.Select(p => p.Id));
-                foreach (var process in runningGames) process.Dispose();
-                throw new InvalidOperationException(
-                    $"Gra ARCANE RUSH nadal działa (PID: {ids}). Zamknij grę całkowicie i kliknij SPRÓBUJ PONOWNIE.");
+                await DownloadFile(gameDownloadUrl, zip);
+                status.Text = "Rozpakowywanie pełnej instalacji...";
+                SafeExtract(zip, staged);
+                if (!File.Exists(Path.Combine(staged, GameExecutable)))
+                    throw new InvalidDataException($"Archiwum nie zawiera {GameExecutable}.");
+                if (latestFilesManifest is not null)
+                    await SaveManifest(staged, latestFilesManifest);
             }
 
-            var backup = gameDirectory + ".previous";
-            TryDelete(backup);
-            if (Directory.Exists(gameDirectory))
-                await MoveDirectoryWithRetry(gameDirectory, backup);
-            try
-            {
-                await MoveDirectoryWithRetry(extracted, gameDirectory);
-                TryDelete(backup);
-            }
-            catch
-            {
-                if (!Directory.Exists(gameDirectory) && Directory.Exists(backup))
-                    await MoveDirectoryWithRetry(backup, gameDirectory);
-                throw;
-            }
+            File.WriteAllText(Path.Combine(staged, "version.txt"), pendingGameVersion);
+            await SwapGameDirectory(staged);
             TryDelete(temp);
             status.Text = "Aktualizacja zakończona.";
             detail.Text = $"Zainstalowano wersję {pendingGameVersion}.";
@@ -220,13 +279,124 @@ internal sealed class LauncherForm : Form
         catch (Exception ex)
         {
             TryDelete(temp);
-            TryDelete(extracted);
+            TryDelete(staged);
             status.Text = "Aktualizacja nie powiodła się.";
             detail.Text = ex.Message;
             action.Text = "SPRÓBUJ PONOWNIE";
             SetBusy(false);
             Log(ex);
         }
+    }
+
+    private async Task StageDifferentialUpdate(string staged)
+    {
+        var manifest = latestFilesManifest ?? throw new InvalidDataException("Brak manifestu różnicowego.");
+        var installedManifestPath = Path.Combine(gameDirectory, "files-manifest.json");
+        var installed = JsonSerializer.Deserialize<GameFilesManifest>(
+            await File.ReadAllTextAsync(installedManifestPath),
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        ValidateFilesManifest(installed);
+        DirectoryCopy(gameDirectory, staged);
+
+        var oldByPath = installed!.files.ToDictionary(x => x.path, StringComparer.OrdinalIgnoreCase);
+        var keep = new HashSet<string>(manifest.files.Select(x => ValidateRelativePath(x.path)),
+            StringComparer.OrdinalIgnoreCase);
+        var changed = new List<GameFile>();
+        foreach (var file in manifest.files)
+        {
+            var relative = ValidateRelativePath(file.path);
+            var destination = Path.Combine(staged, relative);
+            var sameHash = oldByPath.TryGetValue(file.path, out var old) &&
+                string.Equals(old.sha256, file.sha256, StringComparison.OrdinalIgnoreCase) &&
+                File.Exists(destination);
+            if (sameHash)
+            {
+                var actual = await ComputeSha256(destination);
+                sameHash = string.Equals(actual, file.sha256, StringComparison.OrdinalIgnoreCase);
+            }
+            if (!sameHash) changed.Add(file);
+        }
+
+        status.Text = $"Aktualizowanie {changed.Count} z {manifest.files.Count} plików...";
+        var completed = 0;
+        foreach (var file in changed)
+        {
+            var relative = ValidateRelativePath(file.path);
+            var destination = Path.Combine(staged, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            await DownloadFile(file.download_url, destination);
+            var actual = await ComputeSha256(destination);
+            if (!string.Equals(actual, file.sha256, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"Suma kontrolna pliku {file.path} nie zgadza się.");
+            completed++;
+            progress.Value = changed.Count == 0 ? 100 : completed * 100 / changed.Count;
+            detail.Text = $"Pobrano zmienione pliki: {completed}/{changed.Count}";
+        }
+
+        foreach (var file in Directory.EnumerateFiles(staged, "*", SearchOption.AllDirectories).ToArray())
+        {
+            var relative = Path.GetRelativePath(staged, file);
+            if (relative.Equals("version.txt", StringComparison.OrdinalIgnoreCase) ||
+                relative.Equals("files-manifest.json", StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (!keep.Contains(relative))
+                File.Delete(file);
+        }
+        foreach (var dir in Directory.EnumerateDirectories(staged, "*", SearchOption.AllDirectories)
+            .OrderByDescending(x => x.Length))
+            if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
+
+        await SaveManifest(staged, manifest);
+    }
+
+    private async Task SwapGameDirectory(string staged)
+    {
+        var runningGames = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(GameExecutable));
+        if (runningGames.Length > 0)
+        {
+            var ids = string.Join(", ", runningGames.Select(p => p.Id));
+            foreach (var process in runningGames) process.Dispose();
+            throw new InvalidOperationException(
+                $"Gra ARCANE RUSH nadal działa (PID: {ids}). Zamknij grę całkowicie i ponów próbę.");
+        }
+
+        var backup = gameDirectory + ".previous";
+        TryDelete(backup);
+        if (Directory.Exists(gameDirectory))
+            await MoveDirectoryWithRetry(gameDirectory, backup);
+        try
+        {
+            await MoveDirectoryWithRetry(staged, gameDirectory);
+            TryDelete(backup);
+        }
+        catch
+        {
+            if (!Directory.Exists(gameDirectory) && Directory.Exists(backup))
+                await MoveDirectoryWithRetry(backup, gameDirectory);
+            throw;
+        }
+    }
+
+    private static async Task SaveManifest(string directory, GameFilesManifest manifest)
+    {
+        var json = JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true });
+        await File.WriteAllTextAsync(Path.Combine(directory, "files-manifest.json"), json);
+    }
+
+    private static async Task<string> ComputeSha256(string path)
+    {
+        await using var stream = File.OpenRead(path);
+        var hash = await System.Security.Cryptography.SHA256.HashDataAsync(stream);
+        return Convert.ToHexString(hash);
+    }
+
+    private static void DirectoryCopy(string source, string destination)
+    {
+        Directory.CreateDirectory(destination);
+        foreach (var file in Directory.GetFiles(source))
+            File.Copy(file, Path.Combine(destination, Path.GetFileName(file)), overwrite: true);
+        foreach (var directory in Directory.GetDirectories(source))
+            DirectoryCopy(directory, Path.Combine(destination, Path.GetFileName(directory)));
     }
 
     private async Task DownloadFile(string url, string destination)
