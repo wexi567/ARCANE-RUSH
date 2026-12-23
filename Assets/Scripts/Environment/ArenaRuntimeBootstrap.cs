@@ -10,6 +10,14 @@ namespace ArcaneRush
 
         private void Start()
         {
+            GameObject basicFloor = GameObject.Find("Basic Arena | Floor");
+            if (basicFloor != null && HasVisibleFloorMesh(basicFloor) && HasSolidColliders(basicFloor))
+            {
+                EnableVisibleRenderers(basicFloor);
+                Debug.Log("ARCANE RUSH arena bootstrap: basic arena floor and collision verified; no fallback floor needed.");
+                return;
+            }
+
             GameObject island = GameObject.Find("Breeze Island 2 | map");
             if (island != null && HasVisibleFloorMesh(island) && HasSolidColliders(island))
             {
