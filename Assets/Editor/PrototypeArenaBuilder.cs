@@ -19,7 +19,7 @@ public static class PrototypeArenaBuilder
     private const string FireballModelPath = ImportedModels + "Effects/fireball.glb";
     private const string ToxicCloudModelPath = ImportedModels + "Effects/toxic.glb";
     private const string EarthProjectileModelPath = ImportedModels + "Effects/pekajaca-ziemia.glb";
-    private const string SingleCharacterModelPath = "Assets/Art/ImportedDesktopModels/Characters/wojownik-zywiolow.glb";
+    private const string SingleCharacterModelPath = "wojownik-zywiolow.glb";
     private static Material kenneyMaterial;
 
     [MenuItem("ARCANE RUSH/Create Prototype Arena")]
