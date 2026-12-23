@@ -117,42 +117,42 @@ public static class PrototypeArenaBuilder
 
     private static void BuildBasicArena()
     {
-        GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
-        floor.name = "Basic Arena | Floor";
+        GameObject source = Resources.Load<GameObject>("Environment/StoneFloorTile");
+        if (source == null)
+            throw new System.InvalidOperationException("Basic arena requires the imported Quaternius path-square floor tile.");
+
+        GameObject floor = new GameObject("Basic Arena | Floor");
         floor.transform.position = Vector3.zero;
-        floor.transform.localScale = new Vector3(8f, 1f, 8f);
-        floor.GetComponent<Renderer>().sharedMaterial = CreateBasicArenaMaterial();
-        floor.GetComponent<Collider>().isTrigger = false;
-        Material wallMaterial = CreateBasicArenaMaterial();
-        wallMaterial.color = new Color(.16f, .20f, .25f, 1f);
-        CreateArenaWall("North Boundary", new Vector3(0f, 2f, 40f), new Vector3(80f, 4f, 1f), wallMaterial);
-        CreateArenaWall("South Boundary", new Vector3(0f, 2f, -40f), new Vector3(80f, 4f, 1f), wallMaterial);
-        CreateArenaWall("East Boundary", new Vector3(40f, 2f, 0f), new Vector3(1f, 4f, 80f), wallMaterial);
-        CreateArenaWall("West Boundary", new Vector3(-40f, 2f, 0f), new Vector3(1f, 4f, 80f), wallMaterial);
-        Debug.Log("ARCANE RUSH: basic arena created (80x80 floor, four solid boundaries).");
+        const float spacing = 12f;
+        const float tileScale = 12f;
+        for (int x = -3; x <= 3; x++)
+        for (int z = -3; z <= 3; z++)
+        {
+            GameObject tile = Object.Instantiate(source, floor.transform);
+            tile.name = "Basic Arena | Stone Tile";
+            tile.transform.localPosition = new Vector3(x * spacing, 0f, z * spacing);
+            tile.transform.localRotation = Quaternion.identity;
+            tile.transform.localScale = Vector3.one * tileScale;
+            tile.SetActive(true);
+            EnableArenaTile(tile);
+        }
+        BoxCollider boundary = floor.AddComponent<BoxCollider>();
+        boundary.center = new Vector3(0f, -0.05f, 0f);
+        boundary.size = new Vector3(84f, 0.1f, 84f);
+        boundary.isTrigger = false;
+        Debug.Log("ARCANE RUSH: basic arena created from 49 imported stone tiles (84x84), with solid floor collision.");
     }
 
-    private static Material CreateBasicArenaMaterial()
+    private static void EnableArenaTile(GameObject tile)
     {
-        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-        if (shader == null) shader = Shader.Find("Standard");
-        if (shader == null) shader = Shader.Find("Unlit/Color");
-        if (shader == null) throw new System.InvalidOperationException("No supported shader for basic arena.");
-        Material material = new Material(shader);
-        material.name = "ARCANE RUSH | Basic arena stone";
-        material.color = new Color(.27f, .31f, .36f, 1f);
-        return material;
+        foreach (Renderer renderer in tile.GetComponentsInChildren<Renderer>(true))
+        {
+            renderer.enabled = true;
+            renderer.gameObject.SetActive(true);
+        }
+        AddFloorSupportColliders(tile);
     }
 
-    private static void CreateArenaWall(string name, Vector3 position, Vector3 scale, Material material)
-    {
-        GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        wall.name = name;
-        wall.transform.position = position;
-        wall.transform.localScale = scale;
-        wall.GetComponent<Renderer>().sharedMaterial = material;
-        wall.GetComponent<Collider>().isTrigger = false;
-    }
     private static Bounds GetCombinedBounds(GameObject root)
     {
         Renderer[] renderers = root != null ? root.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
