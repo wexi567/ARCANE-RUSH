@@ -106,7 +106,7 @@ namespace ArcaneRush
             AddButton(mainPanel.transform, "MULTIPLAYER", new Vector2(0, 5), ShowMultiplayer);
             AddButton(mainPanel.transform, "CONTROLS", new Vector2(0, -85), ShowControls);
             AddButton(mainPanel.transform, "SETTINGS", new Vector2(0, -175), ShowSettings);
-            AddButton(mainPanel.transform, "EXIT GAME", new Vector2(0, -265), Quit);
+            AddButton(mainPanel.transform, "QUIT GAME", new Vector2(0, -265), Quit);
             settingsPanel = SettingsPanelUI.Create(canvas.transform, panelSprite, buttonSprite, ShowMainPanel);
 
             multiplayerPanel = CreateCard(canvas.transform, new Vector2(.24f, .5f), new Vector2(600, 720), "Multiplayer panel");
