@@ -4,6 +4,7 @@
 from pathlib import Path
 import json
 import re
+import struct
 import sys
 import xml.etree.ElementTree as ET
 
@@ -49,6 +50,7 @@ REQUIRED_FILES = [
     "Assets/Art/ThirdParty/KenneyUI/button_rectangle_depth_flat.png",
     "Assets/Art/ThirdParty/KenneyUI/LICENSE.txt",
     ".gitattributes",
+    "Assets/Resources/Characters/OnlyCharacter.glb",
     "Assets/Art/ImportedDesktopModels/Characters/MainCharacter.glb",
     "Assets/Art/ImportedDesktopModels/Characters/AlternativeCharacter.glb",
     "Assets/Art/ImportedDesktopModels/Effects/fireball.glb",
@@ -85,6 +87,41 @@ REQUIRED_FILES = [
 ]
 
 errors = []
+
+# The active player model must be a self-contained GLB with a skinned rig
+# and the exact clips consumed by PlayerAppearance/ThirdPersonMotor.
+character_model_path = ROOT / "Assets/Resources/Characters/OnlyCharacter.glb"
+if character_model_path.is_file():
+    try:
+        model_data = character_model_path.read_bytes()
+        if len(model_data) < 20:
+            raise ValueError("file is too small to be a GLB")
+        magic, version, declared_length = struct.unpack_from("<4sII", model_data, 0)
+        if magic != b"glTF" or version != 2 or declared_length != len(model_data):
+            raise ValueError("invalid GLB 2.0 header or declared file length")
+        offset = 12
+        gltf_json = None
+        while offset + 8 <= len(model_data):
+            chunk_length, chunk_type = struct.unpack_from("<II", model_data, offset)
+            offset += 8
+            chunk_end = offset + chunk_length
+            if chunk_end > len(model_data):
+                raise ValueError("GLB chunk extends beyond end of file")
+            if chunk_type == 0x4E4F534A:
+                gltf_json = json.loads(model_data[offset:chunk_end].decode("utf-8"))
+                break
+            offset = chunk_end
+        if gltf_json is None:
+            raise ValueError("GLB JSON chunk is missing")
+        animation_names = {item.get("name", "") for item in gltf_json.get("animations", [])}
+        for required_clip in ("Idle", "Run", "Cast"):
+            if required_clip not in animation_names:
+                errors.append(f"Elemental warrior GLB is missing required animation clip: {required_clip}")
+        if not gltf_json.get("skins"):
+            errors.append("Elemental warrior GLB must contain a skinned rig")
+    except (OSError, ValueError, UnicodeDecodeError, json.JSONDecodeError, struct.error) as exc:
+        errors.append(f"Invalid elemental warrior GLB: {exc}")
+
 for relative in REQUIRED_FILES:
     path = ROOT / relative
     if not path.is_file() or path.stat().st_size == 0:

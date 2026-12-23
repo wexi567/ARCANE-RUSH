@@ -48,7 +48,27 @@ namespace ArcaneRush
             NormalizeVisual(visual, 1.8f);
 
             Animation animation = visual.GetComponentInChildren<Animation>(true);
-            if (animation == null) animation = visual.AddComponent<Animation>();
+            if (animation == null)
+            {
+                animation = visual.AddComponent<Animation>();
+                Debug.LogWarning("ARCANE RUSH: imported elemental warrior has no Legacy Animation component; verify glTFast animation import settings.");
+            }
+            else
+            {
+                animation.playAutomatically = false;
+                animation.wrapMode = WrapMode.Loop;
+                int importedClips = 0;
+                foreach (AnimationState state in animation)
+                {
+                    if (state == null) continue;
+                    state.wrapMode = WrapMode.Loop;
+                    importedClips++;
+                }
+                Debug.Log("ARCANE RUSH: elemental warrior animation clips available=" + importedClips +
+                    ", Idle=" + (animation.GetClip("Idle") != null) +
+                    ", Run=" + (animation.GetClip("Run") != null) +
+                    ", Cast=" + (animation.GetClip("Cast") != null) + ".");
+            }
             ThirdPersonMotor motor = GetComponent<ThirdPersonMotor>();
             if (motor != null) motor.ConfigureAnimation(animation);
 

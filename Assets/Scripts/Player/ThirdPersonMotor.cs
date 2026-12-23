@@ -31,9 +31,19 @@ namespace ArcaneRush
 
         public void PlayCastAnimation()
         {
-            if (characterAnimation == null || !characterAnimation.GetClip("Shoot_OneHanded")) return;
-            castAnimationTimer = .42f;
-            characterAnimation.CrossFade("Shoot_OneHanded", .08f);
+            string clip = FindAvailableClip("Cast", "Shoot_OneHanded");
+            if (characterAnimation == null || string.IsNullOrEmpty(clip)) return;
+
+            AnimationState state = characterAnimation[clip];
+            if (state != null)
+            {
+                state.wrapMode = WrapMode.Once;
+                state.speed = 1f;
+                castAnimationTimer = Mathf.Max(.42f, state.length);
+            }
+            else castAnimationTimer = .42f;
+
+            characterAnimation.CrossFade(clip, .08f);
         }
 
         private void Awake()
@@ -130,9 +140,40 @@ namespace ArcaneRush
         private void UpdateAnimation(bool grounded, float inputAmount, bool sprinting, bool rolling)
         {
             if (characterAnimation == null || castAnimationTimer > 0f) return;
-            string clip = rolling ? "Roll" : !grounded ? "Jump" : inputAmount < .08f ? "Idle" : sprinting ? "Run" : "Walk";
-            if (characterAnimation.GetClip(clip) != null && !characterAnimation.IsPlaying(clip))
+
+            // The supplied elemental warrior contains Idle, Run and Cast only.
+            // Reuse Run for movement states that have no dedicated clip instead of
+            // requesting missing Walk, Jump or Roll clips and leaving the model frozen.
+            string clip = rolling
+                ? FindAvailableClip("Roll", "Run", "Idle")
+                : !grounded
+                    ? FindAvailableClip("Jump", "Run", "Idle")
+                    : inputAmount < .08f
+                        ? FindAvailableClip("Idle", "Run")
+                        : sprinting
+                            ? FindAvailableClip("Run", "Walk", "Idle")
+                            : FindAvailableClip("Walk", "Run", "Idle");
+
+            if (string.IsNullOrEmpty(clip)) return;
+
+            AnimationState state = characterAnimation[clip];
+            if (state != null)
+            {
+                state.wrapMode = WrapMode.Loop;
+                state.speed = clip == "Run" && !sprinting && grounded && inputAmount >= .08f ? .72f : 1f;
+            }
+
+            if (!characterAnimation.IsPlaying(clip))
                 characterAnimation.CrossFade(clip, .12f);
+        }
+
+        private string FindAvailableClip(params string[] names)
+        {
+            if (characterAnimation == null || names == null) return null;
+            foreach (string name in names)
+                if (!string.IsNullOrEmpty(name) && characterAnimation.GetClip(name) != null)
+                    return name;
+            return null;
         }
     }
 }
