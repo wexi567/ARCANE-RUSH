@@ -426,15 +426,27 @@ public static class PrototypeArenaBuilder
         visual.transform.localPosition = Vector3.zero;
         visual.transform.localRotation = Quaternion.identity;
 
-        Animation animation = visual.GetComponent<Animation>();
+        Animation animation = visual.GetComponentInChildren<Animation>(true);
         if (animation == null) animation = visual.AddComponent<Animation>();
-        foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(SingleCharacterModelPath))
+        animation.playAutomatically = false;
+        animation.wrapMode = WrapMode.Loop;
+
+        // Use the Legacy .anim copies generated for OnlyCharacter.prefab.
+        // The raw glTFast subasset clips are Mecanim clips and cannot be added
+        // directly to Unity's Legacy Animation component.
+        foreach (string clipName in new[] { "Idle", "Run", "Cast" })
         {
-            if (asset is AnimationClip clip && !clip.name.StartsWith("__"))
-            {
-                animation.AddClip(clip, clip.name);
-                if (clip.name == "Idle" || clip.name == "Walk" || clip.name == "Run") clip.wrapMode = WrapMode.Loop;
-            }
+            string animationAssetPath = "Assets/Resources/Characters/Animations/" + clipName + ".anim";
+            AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(animationAssetPath);
+            if (clip == null) continue;
+
+            if (animation.GetClip(clipName) != null)
+                animation.RemoveClip(clipName);
+            animation.AddClip(clip, clipName);
+
+            AnimationState state = animation[clipName];
+            if (state != null)
+                state.wrapMode = clipName == "Cast" ? WrapMode.Once : WrapMode.Loop;
         }
         if (animation.GetClip("Idle") != null) animation.Play("Idle");
 
