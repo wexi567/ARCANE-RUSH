@@ -241,7 +241,7 @@ if floor_runtime_path.is_file():
     floor_runtime_source = floor_runtime_path.read_text(encoding="utf-8")
     if "platform.center = new Vector3(0f, -.005f, 0f)" not in floor_runtime_source or "platform.size = new Vector3(1f, .01f, 1f)" not in floor_runtime_source:
         errors.append("Arena runtime must add a broad, flat support collider to every imported floor tile")
-    for marker in ("ExpectedTileCount = 49", "tileCount != ExpectedTileCount", "HasVisibleFloorMesh", "EnableVisibleRenderers", "EnsureTileCollision", "BuildFallbackFloor", "GetComponentsInChildren<Renderer>", "Resources.Load<GameObject>", "Basic Arena | Floor", "HasSolidColliders"):
+    for marker in ("ExpectedTileCount = 169", "tileCount != ExpectedTileCount", "HasVisibleFloorMesh", "EnableVisibleRenderers", "EnsureTileCollision", "BuildFallbackFloor", "GetComponentsInChildren<Renderer>", "Resources.Load<GameObject>", "Basic Arena | Floor", "HasSolidColliders"):
         if marker not in floor_runtime_source:
             errors.append(f"Arena floor runtime validation is missing: {marker}")
     for marker in ("BuildEmergencyFloor", "MeshFilter", "MeshRenderer", "BoxCollider", "Universal Render Pipeline/Lit", "emergency floor created"):

@@ -192,8 +192,8 @@ public static class PrototypeArenaBuilder
         floor.transform.position = Vector3.zero;
         const float spacing = 12f;
         const float tileScale = 12f;
-        for (int x = -3; x <= 3; x++)
-        for (int z = -3; z <= 3; z++)
+        for (int x = -6; x <= 6; x++)
+        for (int z = -6; z <= 6; z++)
         {
             GameObject tile = Object.Instantiate(source, floor.transform);
             tile.name = "Basic Arena | Stone Tile";
@@ -205,9 +205,9 @@ public static class PrototypeArenaBuilder
         }
         BoxCollider boundary = floor.AddComponent<BoxCollider>();
         boundary.center = new Vector3(0f, -0.05f, 0f);
-        boundary.size = new Vector3(84f, 0.1f, 84f);
+        boundary.size = new Vector3(156f, 0.1f, 156f);
         boundary.isTrigger = false;
-        Debug.Log("ARCANE RUSH: basic arena created from 49 imported stone tiles (84x84), with solid floor collision.");
+        Debug.Log("ARCANE RUSH: basic arena created from 169 imported stone tiles (156x156), with solid floor collision.");
     }
 
     private static void EnableArenaTile(GameObject tile)
@@ -243,17 +243,17 @@ public static class PrototypeArenaBuilder
     {
         // Quaternius path-square is a ready-made modular ground mesh; it is tiled, not replaced with a generated plane.
         int placed = 0;
-        for (int x = -3; x <= 3; x++)
-        for (int z = -3; z <= 3; z++)
+        for (int x = -6; x <= 6; x++)
+        for (int z = -6; z <= 6; z++)
         {
-            GameObject tile = Spawn(Village + "path-square.glb", "Imported stone path tile", new Vector3(x * 6f, 0f, z * 6f), Vector3.one * 12f, 0f);
+            GameObject tile = Spawn(Village + "path-square.glb", "Imported stone path tile", new Vector3(x * 12f, 0f, z * 12f), Vector3.one * 12f, 0f);
             if (tile == null || CountRenderers(tile) == 0)
                 throw new System.InvalidOperationException("Arena floor tile has no visible mesh. Refusing to build an empty arena.");
             AddFloorSupportColliders(tile);
             placed++;
         }
-        if (placed != 49)
-            throw new System.InvalidOperationException("Arena floor generation incomplete. Expected 49 tiles, got " + placed + ".");
+        if (placed != 169)
+            throw new System.InvalidOperationException("Arena floor generation incomplete. Expected 169 tiles, got " + placed + ".");
     }
 
     private static void BuildFortress()

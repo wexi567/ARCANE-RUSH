@@ -6,7 +6,7 @@ namespace ArcaneRush
     {
         private const string TileName = "Imported stone path tile";
         private const string TileResource = "Environment/StoneFloorTile";
-        private const int ExpectedTileCount = 49;
+        private const int ExpectedTileCount = 169;
 
         private void Start()
         {
@@ -79,10 +79,10 @@ namespace ArcaneRush
             }
 
             int count = 0;
-            for (int x = -3; x <= 3; x++)
-            for (int z = -3; z <= 3; z++)
+            for (int x = -6; x <= 6; x++)
+            for (int z = -6; z <= 6; z++)
             {
-                GameObject tile = Instantiate(prefab, new Vector3(x * 6f, 0f, z * 6f), Quaternion.identity);
+                GameObject tile = Instantiate(prefab, new Vector3(x * 12f, 0f, z * 12f), Quaternion.identity);
                 tile.name = TileName;
                 tile.SetActive(true);
                 tile.transform.localScale = Vector3.one * 12f;
@@ -101,7 +101,7 @@ namespace ArcaneRush
 
             if (count != ExpectedTileCount)
             {
-                Debug.LogError("ARCANE RUSH: imported floor fallback was incomplete (" + count + "/49). Replacing it with a guaranteed visible floor.");
+                Debug.LogError("ARCANE RUSH: imported floor fallback was incomplete (" + count + "/169). Replacing it with a guaranteed visible floor.");
                 foreach (Transform item in FindObjectsOfType<Transform>())
                     if (item != null && item.name == TileName)
                         Destroy(item.gameObject);
@@ -145,12 +145,12 @@ namespace ArcaneRush
             material.color = new Color(.24f, .29f, .34f, 1f);
 
             int created = 0;
-            for (int x = -3; x <= 3; x++)
-            for (int z = -3; z <= 3; z++)
+            for (int x = -6; x <= 6; x++)
+            for (int z = -6; z <= 6; z++)
             {
                 GameObject tile = new GameObject(TileName);
                 tile.transform.position = new Vector3(x * 6f, 0f, z * 6f);
-                tile.transform.localScale = Vector3.one * 6f;
+                tile.transform.localScale = Vector3.one * 12f;
                 MeshFilter filter = tile.AddComponent<MeshFilter>();
                 filter.sharedMesh = mesh;
                 MeshRenderer renderer = tile.AddComponent<MeshRenderer>();

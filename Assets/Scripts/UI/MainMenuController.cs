@@ -92,19 +92,21 @@ namespace ArcaneRush
             CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = .5f;
             GraphicRaycaster raycaster = canvasObject.AddComponent<GraphicRaycaster>();
             raycaster.enabled = true;
             canvasObject.SetActive(true);
 
-            mainPanel = CreateCard(canvas.transform, new Vector2(.24f, .5f), new Vector2(600, 720), "Main menu panel");
+            mainPanel = CreateCard(canvas.transform, new Vector2(.235f, .5f), new Vector2(680, 760), "Main menu panel");
             CreatePatchNotes(canvas.transform);
-            AddText(mainPanel.transform, "ARCANE RUSH", 52, new Vector2(0, 255), new Vector2(520, 90), Color.white);
-            AddText(mainPanel.transform, "ELEMENTAL COMBAT ARENA", 18, new Vector2(0, 195), new Vector2(500, 35), new Color(.42f, .78f, 1f));
-            AddButton(mainPanel.transform, "PLAY", new Vector2(0, 120), Play);
-            AddButton(mainPanel.transform, "MULTIPLAYER", new Vector2(0, 45), ShowMultiplayer);
-            AddButton(mainPanel.transform, "CONTROLS", new Vector2(0, -30), ShowControls);
-            AddButton(mainPanel.transform, "SETTINGS", new Vector2(0, -105), ShowSettings);
-            AddButton(mainPanel.transform, "QUIT", new Vector2(0, -180), Quit);
+            AddText(mainPanel.transform, "ARCANE RUSH", 58, new Vector2(0, 285), new Vector2(600, 90), Color.white);
+            AddText(mainPanel.transform, "ELEMENTAL COMBAT ARENA", 18, new Vector2(0, 225), new Vector2(560, 35), new Color(.42f, .78f, 1f));
+            AddText(mainPanel.transform, "CHOOSE YOUR DESTINATION", 14, new Vector2(0, 175), new Vector2(520, 28), new Color(.55f, .67f, .8f));
+            AddButton(mainPanel.transform, "PLAY SOLO", new Vector2(0, 95), Play);
+            AddButton(mainPanel.transform, "MULTIPLAYER", new Vector2(0, 5), ShowMultiplayer);
+            AddButton(mainPanel.transform, "CONTROLS", new Vector2(0, -85), ShowControls);
+            AddButton(mainPanel.transform, "SETTINGS", new Vector2(0, -175), ShowSettings);
+            AddButton(mainPanel.transform, "EXIT GAME", new Vector2(0, -265), Quit);
             settingsPanel = SettingsPanelUI.Create(canvas.transform, panelSprite, buttonSprite, ShowMainPanel);
 
             multiplayerPanel = CreateCard(canvas.transform, new Vector2(.24f, .5f), new Vector2(600, 720), "Multiplayer panel");
@@ -165,7 +167,7 @@ namespace ArcaneRush
 
         private void CreatePatchNotes(Transform canvas)
         {
-            GameObject panel = CreateCard(canvas, new Vector2(.78f, .5f), new Vector2(560, 720), "Patch notes panel");
+            GameObject panel = CreateCard(canvas, new Vector2(.78f, .5f), new Vector2(600, 760), "Patch notes panel");
             AddText(panel.transform, "PATCH NOTES", 34, new Vector2(0f, 300f), new Vector2(500f, 58f), new Color(.55f, .82f, 1f));
 
             GameObject viewportObject = new GameObject("Patch notes | Scroll viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
@@ -556,25 +558,27 @@ namespace ArcaneRush
             rect.anchorMin = new Vector2(.5f, .5f);
             rect.anchorMax = new Vector2(.5f, .5f);
             rect.anchoredPosition = position;
-            rect.sizeDelta = new Vector2(430, 66);
+            rect.sizeDelta = new Vector2(490, 72);
             Image image = buttonObject.GetComponent<Image>();
             image.sprite = buttonSprite;
-            image.color = new Color(.1f, .34f, .56f, .98f);
+            image.color = new Color(.055f, .22f, .38f, .99f);
             image.raycastTarget = true;
             Button button = buttonObject.GetComponent<Button>();
             button.interactable = true;
             button.targetGraphic = image;
             ColorBlock colors = button.colors;
-            colors.normalColor = new Color(.12f, .35f, .58f);
-            colors.highlightedColor = new Color(.22f, .56f, .82f);
-            colors.pressedColor = new Color(.06f, .18f, .32f);
+            colors.normalColor = new Color(.08f, .27f, .43f);
+            colors.highlightedColor = new Color(.16f, .48f, .7f);
+            colors.pressedColor = new Color(.035f, .13f, .23f);
+            colors.selectedColor = new Color(.16f, .48f, .7f);
+            colors.fadeDuration = .08f;
             button.colors = colors;
             button.onClick.AddListener(() =>
             {
                 Debug.Log("ARCANE RUSH UI: button clicked: " + label);
                 action?.Invoke();
             });
-            AddText(buttonObject.transform, label, 22, Vector2.zero, new Vector2(410, 62), Color.white);
+            AddText(buttonObject.transform, label, 21, Vector2.zero, new Vector2(470, 68), Color.white);
         }
 
         private void ShowControls()
