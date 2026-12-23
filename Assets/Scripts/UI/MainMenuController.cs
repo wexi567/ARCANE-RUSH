@@ -150,18 +150,20 @@ namespace ArcaneRush
             AddButton(controlsPanel.transform, "BACK", new Vector2(0, -230), ShowMainPanel);
             controlsPanel.SetActive(false);
 
-            characterSelectPanel = CreateCard(canvas.transform, new Vector2(.24f, .5f), new Vector2(600, 720), "Character selection panel");
-            AddText(characterSelectPanel.transform, "CHOOSE YOUR CHARACTER", 38, new Vector2(0, 255), new Vector2(520, 70), Color.white);
-            AddText(characterSelectPanel.transform, "THIS APPEARANCE WILL BE SHARED WITH EVERY PLAYER", 15, new Vector2(0, 205), new Vector2(520, 30), new Color(.55f, .78f, 1f));
-            AddText(characterSelectPanel.transform, "NICKNAME (2-16 CHARACTERS)", 16, new Vector2(0, 150), new Vector2(440, 28), new Color(.68f, .8f, .94f));
-            nicknameInput = AddInputField(characterSelectPanel.transform, "Nickname", new Vector2(0, 105), false, false);
+            characterSelectPanel = CreateCard(canvas.transform, new Vector2(.5f, .5f), new Vector2(700, 800), "Player setup panel");
+            AddText(characterSelectPanel.transform, "PLAYER SETUP", 44, new Vector2(0, 305), new Vector2(600, 72), Color.white);
+            AddText(characterSelectPanel.transform, "CREATE YOUR ARENA IDENTITY", 17, new Vector2(0, 255), new Vector2(560, 32), new Color(.42f, .78f, 1f));
+            AddText(characterSelectPanel.transform, "YOUR NICKNAME", 16, new Vector2(0, 185), new Vector2(490, 28), new Color(.72f, .82f, .94f));
+            nicknameInput = AddInputField(characterSelectPanel.transform, "Enter nickname", new Vector2(0, 130), false, false);
             nicknameInput.characterLimit = 16;
-            AddButton(characterSelectPanel.transform, "MAIN CHARACTER", new Vector2(0, 20), () => SelectCharacter(0));
-            AddButton(characterSelectPanel.transform, "ALTERNATIVE CHARACTER", new Vector2(0, -60), () => SelectCharacter(1));
-            selectedCharacterLabel = AddTextElement(characterSelectPanel.transform, "SELECTED: MAIN CHARACTER", 17, new Vector2(0, -135), new Vector2(500, 32), new Color(.45f, .85f, 1f));
-            characterSelectionStatus = AddTextElement(characterSelectPanel.transform, string.Empty, 15, new Vector2(0, -175), new Vector2(500, 30), new Color(1f, .42f, .38f));
-            AddButton(characterSelectPanel.transform, "CONTINUE", new Vector2(0, -235), ConfirmCharacterSelection);
-            AddButton(characterSelectPanel.transform, "BACK", new Vector2(0, -310), ShowMainPanel);
+            AddText(characterSelectPanel.transform, "CHOOSE YOUR CHARACTER", 19, new Vector2(0, 48), new Vector2(540, 34), Color.white);
+            AddText(characterSelectPanel.transform, "Select the appearance other players will see.", 14, new Vector2(0, 12), new Vector2(540, 26), new Color(.55f, .67f, .8f));
+            AddButton(characterSelectPanel.transform, "MAIN CHARACTER", new Vector2(0, -65), () => SelectCharacter(0));
+            AddButton(characterSelectPanel.transform, "ALTERNATIVE CHARACTER", new Vector2(0, -150), () => SelectCharacter(1));
+            selectedCharacterLabel = AddTextElement(characterSelectPanel.transform, "SELECTED: MAIN CHARACTER", 17, new Vector2(0, -220), new Vector2(540, 30), new Color(.45f, .85f, 1f));
+            characterSelectionStatus = AddTextElement(characterSelectPanel.transform, string.Empty, 15, new Vector2(0, -255), new Vector2(540, 28), new Color(1f, .42f, .38f));
+            AddButton(characterSelectPanel.transform, "CONTINUE", new Vector2(0, -315), ConfirmCharacterSelection);
+            AddButton(characterSelectPanel.transform, "BACK", new Vector2(0, -390), ShowMainPanel);
             characterSelectPanel.SetActive(false);
         }
 
