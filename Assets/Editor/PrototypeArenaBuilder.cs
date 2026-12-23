@@ -119,20 +119,45 @@ public static class PrototypeArenaBuilder
         Animation animation = instance.GetComponentInChildren<Animation>(true);
         if (animation == null) animation = instance.AddComponent<Animation>();
 
+        string resourcesFolder = Path.GetDirectoryName(prefabPath).Replace('\\', '/');
+        string animationsFolder = resourcesFolder + "/Animations";
+        if (!AssetDatabase.IsValidFolder(resourcesFolder))
+        {
+            Directory.CreateDirectory(resourcesFolder);
+            AssetDatabase.Refresh();
+        }
+        if (!AssetDatabase.IsValidFolder(animationsFolder))
+            AssetDatabase.CreateFolder(resourcesFolder, "Animations");
+
         int importedClips = 0;
         foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(modelPath))
         {
-            AnimationClip clip = asset as AnimationClip;
-            if (clip == null || clip.name.StartsWith("__")) continue;
+            AnimationClip sourceClip = asset as AnimationClip;
+            if (sourceClip == null || sourceClip.name.StartsWith("__")) continue;
 
-            if (animation.GetClip(clip.name) == null)
-                animation.AddClip(clip, clip.name);
+            // glTFast imports these clips as Mecanim clips. The player uses Unity's
+            // Legacy Animation component, so persist Legacy copies as .anim assets.
+            AnimationClip legacyClip = Object.Instantiate(sourceClip);
+            legacyClip.name = sourceClip.name;
+            legacyClip.legacy = true;
+            legacyClip.wrapMode = sourceClip.name == "Cast" ? WrapMode.Once : WrapMode.Loop;
 
-            AnimationState state = animation[clip.name];
+            string animationAssetPath = animationsFolder + "/" + sourceClip.name + ".anim";
+            if (AssetDatabase.LoadAssetAtPath<AnimationClip>(animationAssetPath) != null)
+                AssetDatabase.DeleteAsset(animationAssetPath);
+            AssetDatabase.CreateAsset(legacyClip, animationAssetPath);
+
+            if (animation.GetClip(sourceClip.name) != null)
+                animation.RemoveClip(sourceClip.name);
+            animation.AddClip(legacyClip, sourceClip.name);
+
+            AnimationState state = animation[sourceClip.name];
             if (state != null)
-                state.wrapMode = clip.name == "Cast" ? WrapMode.Once : WrapMode.Loop;
+                state.wrapMode = sourceClip.name == "Cast" ? WrapMode.Once : WrapMode.Loop;
             importedClips++;
         }
+
+        AssetDatabase.SaveAssets();
 
         if (animation.GetClip("Idle") != null)
             animation.Play("Idle");

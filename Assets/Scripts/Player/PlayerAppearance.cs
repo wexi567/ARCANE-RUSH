@@ -61,7 +61,7 @@ namespace ArcaneRush
                 foreach (AnimationState state in animation)
                 {
                     if (state == null) continue;
-                    state.wrapMode = WrapMode.Loop;
+                    state.wrapMode = state.name == "Cast" ? WrapMode.Once : WrapMode.Loop;
                     importedClips++;
                 }
                 Debug.Log("ARCANE RUSH: elemental warrior animation clips available=" + importedClips +
