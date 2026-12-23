@@ -122,6 +122,8 @@ jobs:
           $gameZip = "ARCANE-RUSH-Game-$version.zip"
           $launcherZip = "ARCANE-RUSH-Launcher-$version.zip"
           Move-Item "release-input/ARCANE-RUSH-Game.zip" $gameZip
+          New-Item -ItemType Directory -Force -Path "Build/Windows" | Out-Null
+          Expand-Archive -LiteralPath $gameZip -DestinationPath "Build/Windows" -Force
           Compress-Archive -Path "LauncherPublish/*" -DestinationPath $launcherZip -Force
           $gameUrl = "https://github.com/${{ github.repository }}/releases/download/$tag/$gameZip"
           $launcherUrl = "https://github.com/${{ github.repository }}/releases/download/$tag/$launcherZip"
