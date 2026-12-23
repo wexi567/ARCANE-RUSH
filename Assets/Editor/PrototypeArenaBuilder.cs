@@ -479,10 +479,10 @@ public static class PrototypeArenaBuilder
             int solidColliders = 0;
             foreach (GameObject item in tiles)
             {
-                if (item == null || item.name != "Imported stone path tile") continue;
+                if (item == null || item.name != "Basic Arena | Stone Tile") continue;
                 floorTiles++;
                 foreach (Renderer renderer in item.GetComponentsInChildren<Renderer>(true))
-                    if (renderer != null && renderer.enabled && renderer.GetComponent<MeshFilter>() != null)
+                    if (renderer != null && renderer.enabled && renderer.gameObject.activeInHierarchy)
                         visibleRenderers++;
                 foreach (Collider collider in item.GetComponentsInChildren<Collider>(true))
                     if (collider != null && !collider.isTrigger)
@@ -490,7 +490,7 @@ public static class PrototypeArenaBuilder
             }
 
             if (floorTiles != 49 || visibleRenderers < 49 || solidColliders < 49)
-                throw new System.InvalidOperationException("Arena validation failed before build: Breeze Island 2 is unavailable and fallback floor tiles=" +
+                throw new System.InvalidOperationException("Arena validation failed before build: Basic Arena floor is missing or incomplete; fallback floor tiles=" +
                     floorTiles + ", visible mesh renderers=" + visibleRenderers + ", solid colliders=" +
                     solidColliders + ". Expected 49 of each.");
         }
