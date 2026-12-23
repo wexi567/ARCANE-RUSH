@@ -7,10 +7,10 @@ namespace ArcaneRush
     {
         [Header("Movement")]
         [SerializeField] private float walkSpeed = 6f;
-        [SerializeField] private float sprintSpeed = 9f;
+        [SerializeField] private float sprintSpeed = 18f; // 100% faster than the previous 9 m/s sprint speed
         [SerializeField] private float acceleration = 18f;
         [SerializeField] private float airControl = 0.55f;
-        [SerializeField] private float jumpHeight = 2.2f;
+        [SerializeField] private float jumpHeight = 3.3f; // 50% higher than the previous jump height
         [SerializeField] private float gravity = -24f;
         [SerializeField] private float rollSpeed = 12f;
         [SerializeField] private float rollDuration = 0.32f;
