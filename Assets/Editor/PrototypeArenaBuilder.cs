@@ -115,7 +115,41 @@ public static class PrototypeArenaBuilder
 
         GameObject instance = Object.Instantiate(source);
         instance.name = Path.GetFileNameWithoutExtension(prefabPath);
-        if (instance.GetComponent<Animation>() == null) instance.AddComponent<Animation>();
+
+        Animation animation = instance.GetComponentInChildren<Animation>(true);
+        if (animation == null) animation = instance.AddComponent<Animation>();
+
+        int importedClips = 0;
+        foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(modelPath))
+        {
+            AnimationClip clip = asset as AnimationClip;
+            if (clip == null || clip.name.StartsWith("__")) continue;
+
+            if (animation.GetClip(clip.name) == null)
+                animation.AddClip(clip, clip.name);
+
+            AnimationState state = animation[clip.name];
+            if (state != null)
+                state.wrapMode = clip.name == "Cast" ? WrapMode.Once : WrapMode.Loop;
+            importedClips++;
+        }
+
+        if (animation.GetClip("Idle") != null)
+            animation.Play("Idle");
+
+        if (animation.GetClip("Idle") == null ||
+            animation.GetClip("Run") == null ||
+            animation.GetClip("Cast") == null)
+        {
+            Object.DestroyImmediate(instance);
+            throw new System.InvalidOperationException(
+                "Elemental warrior prefab is missing required imported clips (Idle, Run, Cast). " +
+                "Imported clips found: " + importedClips + " from " + modelPath);
+        }
+
+        Debug.Log("ARCANE RUSH: character prefab animation clips attached: " + importedClips +
+            " (Idle, Run, Cast) from " + modelPath);
+
         GameObject saved = PrefabUtility.SaveAsPrefabAsset(instance, prefabPath);
         Object.DestroyImmediate(instance);
         if (saved == null)

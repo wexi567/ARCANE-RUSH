@@ -50,7 +50,7 @@ REQUIRED_FILES = [
     "Assets/Art/ThirdParty/KenneyUI/button_rectangle_depth_flat.png",
     "Assets/Art/ThirdParty/KenneyUI/LICENSE.txt",
     ".gitattributes",
-    "Assets/Resources/Characters/OnlyCharacter.glb",
+    "wojownik-zywiolow.glb",
     "Assets/Art/ImportedDesktopModels/Characters/MainCharacter.glb",
     "Assets/Art/ImportedDesktopModels/Characters/AlternativeCharacter.glb",
     "Assets/Art/ImportedDesktopModels/Effects/fireball.glb",
@@ -90,7 +90,7 @@ errors = []
 
 # The active player model must be a self-contained GLB with a skinned rig
 # and the exact clips consumed by PlayerAppearance/ThirdPersonMotor.
-character_model_path = ROOT / "Assets/Resources/Characters/OnlyCharacter.glb"
+character_model_path = ROOT / "wojownik-zywiolow.glb"
 if character_model_path.is_file():
     try:
         model_data = character_model_path.read_bytes()
@@ -230,7 +230,7 @@ if updater_path.is_file():
 arena_builder = ROOT / "Assets/Editor/PrototypeArenaBuilder.cs"
 if arena_builder.is_file():
     arena_source = arena_builder.read_text(encoding="utf-8")
-    for marker in ("BuildAssetBasedFloor", "AddFloorSupportColliders", "CreateFloorTilePrefab", "EnsureImportedModel", "CountRenderers", "ForceSynchronousImport", "BuildFortress", "BuildVillageSetDressing", "BuildParkourRoutes", "BuildElementalShrines", "CreatePlayer", "CreateNetworkPlayerPrefab", "CreateTrainingDummy", "ConfigurePlayer", "SpawnKenney", "BuildBasicArena", "EnableArenaTile", "CreateCharacterPrefabs", "MainCharacterModelPath", "ToxicCloudModelPath"):
+    for marker in ("BuildAssetBasedFloor", "AddFloorSupportColliders", "CreateFloorTilePrefab", "EnsureImportedModel", "CountRenderers", "ForceSynchronousImport", "BuildFortress", "BuildVillageSetDressing", "BuildParkourRoutes", "BuildElementalShrines", "CreatePlayer", "CreateNetworkPlayerPrefab", "CreateTrainingDummy", "ConfigurePlayer", "SpawnKenney", "BuildBasicArena", "EnableArenaTile", "CreateCharacterPrefabs", "MainCharacterModelPath", "ToxicCloudModelPath", "AssetDatabase.LoadAllAssetsAtPath(modelPath)", "animation.AddClip(clip, clip.name)", "character prefab animation clips attached"):
         if marker not in arena_source:
             errors.append(f"Asset-based arena builder is missing: {marker}")
     if "GameObject.CreatePrimitive" in arena_source or "PrimitiveType." in arena_source:
