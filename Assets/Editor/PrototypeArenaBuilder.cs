@@ -19,7 +19,7 @@ public static class PrototypeArenaBuilder
     private const string FireballModelPath = ImportedModels + "Effects/fireball.glb";
     private const string ToxicCloudModelPath = ImportedModels + "Effects/toxic.glb";
     private const string EarthProjectileModelPath = ImportedModels + "Effects/pekajaca-ziemia.glb";
-    private const string BreezeIslandModelPath = ImportedModels + "Maps/BreezeIsland2_Draco.glb";
+    private const string SingleCharacterModelPath = "Assets/Art/ImportedDesktopModels/Characters/wojownik-zywiolow.glb";
     private static Material kenneyMaterial;
 
     [MenuItem("ARCANE RUSH/Create Prototype Arena")]
@@ -43,18 +43,14 @@ public static class PrototypeArenaBuilder
         if (File.Exists(FireballModelPath)) EnsureImportedModel(FireballModelPath);
         if (File.Exists(ToxicCloudModelPath)) EnsureImportedModel(ToxicCloudModelPath);
         if (File.Exists(EarthProjectileModelPath)) EnsureImportedModel(EarthProjectileModelPath);
-        if (File.Exists(BreezeIslandModelPath)) EnsureImportedModel(BreezeIslandModelPath);
+        if (File.Exists(SingleCharacterModelPath)) EnsureImportedModel(SingleCharacterModelPath);
         CreateCharacterPrefabs();
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         kenneyMaterial = CreateKenneyMaterial();
 
         CreateNetworkPlayerPrefab();
         CreateFloorTilePrefab();
-        bool hasBreezeIsland = BuildBreezeIsland();
-        if (!hasBreezeIsland) BuildAssetBasedFloor();
-        BuildParkourRoutes();
-        BuildElementalShrines();
-        BuildArcaneLandmarks();
+        BuildBasicArena();
 
         GameObject player = CreatePlayer();
         new GameObject("Network Arena Startup").AddComponent<NetworkArenaStartup>();
@@ -98,8 +94,7 @@ public static class PrototypeArenaBuilder
     private static void CreateCharacterPrefabs()
     {
         Directory.CreateDirectory("Assets/Resources/Characters");
-        CreateCharacterPrefab(MainCharacterModelPath, "Assets/Resources/Characters/MainCharacter.prefab");
-        CreateCharacterPrefab(AlternativeCharacterModelPath, "Assets/Resources/Characters/AlternativeCharacter.prefab");
+        CreateCharacterPrefab(SingleCharacterModelPath, "Assets/Resources/Characters/OnlyCharacter.prefab");
     }
 
     private static void CreateCharacterPrefab(string modelPath, string prefabPath)
@@ -120,41 +115,44 @@ public static class PrototypeArenaBuilder
         AssetDatabase.SaveAssets();
     }
 
-    private static bool BuildBreezeIsland()
+    private static void BuildBasicArena()
     {
-        if (!File.Exists(BreezeIslandModelPath)) return false;
-        EnsureImportedModel(BreezeIslandModelPath);
-        GameObject map = Spawn(BreezeIslandModelPath, "Breeze Island 2 | map", Vector3.zero, Vector3.one, 0f, true);
-        if (map == null) return false;
-
-        Bounds bounds = GetCombinedBounds(map);
-        float horizontalSize = Mathf.Max(bounds.size.x, bounds.size.z);
-        float scale = horizontalSize > .01f ? Mathf.Clamp(72f / horizontalSize, .01f, 10f) : 1f;
-        scale *= 10f;
-        map.transform.localScale = Vector3.one * scale;
-        bounds = GetCombinedBounds(map);
-        map.transform.position += new Vector3(-bounds.center.x, 0f, -bounds.center.z);
-        Physics.SyncTransforms();
-
-        if (Physics.Raycast(new Vector3(0f, 500f, 0f), Vector3.down, out RaycastHit surface, 1000f,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
-            surface.transform.IsChildOf(map.transform))
-        {
-            map.transform.position += Vector3.up * -surface.point.y;
-        }
-
-        foreach (Renderer renderer in map.GetComponentsInChildren<Renderer>(true))
-        {
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-        }
-
-        Debug.Log("ARCANE RUSH: Breeze Island 2 imported as the playable map. Scale=" + scale +
-            ", bounds=" + GetCombinedBounds(map).size + ", renderers=" + CountRenderers(map) +
-            ", solid colliders=" + CountSolidColliders(map) + ".");
-        return CountRenderers(map) > 0 && CountSolidColliders(map) > 0;
+        GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        floor.name = "Basic Arena | Floor";
+        floor.transform.position = Vector3.zero;
+        floor.transform.localScale = new Vector3(8f, 1f, 8f);
+        floor.GetComponent<Renderer>().sharedMaterial = CreateBasicArenaMaterial();
+        floor.GetComponent<Collider>().isTrigger = false;
+        Material wallMaterial = CreateBasicArenaMaterial();
+        wallMaterial.color = new Color(.16f, .20f, .25f, 1f);
+        CreateArenaWall("North Boundary", new Vector3(0f, 2f, 40f), new Vector3(80f, 4f, 1f), wallMaterial);
+        CreateArenaWall("South Boundary", new Vector3(0f, 2f, -40f), new Vector3(80f, 4f, 1f), wallMaterial);
+        CreateArenaWall("East Boundary", new Vector3(40f, 2f, 0f), new Vector3(1f, 4f, 80f), wallMaterial);
+        CreateArenaWall("West Boundary", new Vector3(-40f, 2f, 0f), new Vector3(1f, 4f, 80f), wallMaterial);
+        Debug.Log("ARCANE RUSH: basic arena created (80x80 floor, four solid boundaries).");
     }
 
+    private static Material CreateBasicArenaMaterial()
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        if (shader == null) shader = Shader.Find("Unlit/Color");
+        if (shader == null) throw new System.InvalidOperationException("No supported shader for basic arena.");
+        Material material = new Material(shader);
+        material.name = "ARCANE RUSH | Basic arena stone";
+        material.color = new Color(.27f, .31f, .36f, 1f);
+        return material;
+    }
+
+    private static void CreateArenaWall(string name, Vector3 position, Vector3 scale, Material material)
+    {
+        GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        wall.name = name;
+        wall.transform.position = position;
+        wall.transform.localScale = scale;
+        wall.GetComponent<Renderer>().sharedMaterial = material;
+        wall.GetComponent<Collider>().isTrigger = false;
+    }
     private static Bounds GetCombinedBounds(GameObject root)
     {
         Renderer[] renderers = root != null ? root.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
@@ -348,22 +346,22 @@ public static class PrototypeArenaBuilder
 
     private static GameObject CreatePlayer()
     {
-        GameObject player = new GameObject("Player | Quaternius Wizard");
+        GameObject player = new GameObject("Player | Elemental Warrior");
         player.transform.position = new Vector3(0f,0f,-5f);
         CharacterController controller = player.AddComponent<CharacterController>();
         controller.height = 1.95f;
         controller.radius = .38f;
         controller.center = new Vector3(0f,.98f,0f);
 
-        GameObject visual = Spawn(WizardPath, "Imported animated wizard", Vector3.zero, Vector3.one * .62f, 0f);
-        if (visual == null) return player;
+        GameObject visual = Spawn(SingleCharacterModelPath, "Character Visual | Elemental Warrior", Vector3.zero, Vector3.one, 0f);
+        if (visual == null) throw new System.InvalidOperationException("The only character model could not be loaded: " + SingleCharacterModelPath);
         visual.transform.SetParent(player.transform, false);
         visual.transform.localPosition = Vector3.zero;
         visual.transform.localRotation = Quaternion.identity;
 
         Animation animation = visual.GetComponent<Animation>();
         if (animation == null) animation = visual.AddComponent<Animation>();
-        foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(WizardPath))
+        foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(SingleCharacterModelPath))
         {
             if (asset is AnimationClip clip && !clip.name.StartsWith("__"))
             {
