@@ -19,7 +19,8 @@ public static class PrototypeArenaBuilder
     private const string FireballModelPath = ImportedModels + "Effects/fireball.glb";
     private const string ToxicCloudModelPath = ImportedModels + "Effects/toxic.glb";
     private const string EarthProjectileModelPath = ImportedModels + "Effects/pekajaca-ziemia.glb";
-    private const string SingleCharacterModelPath = "wojownik-zywiolow.glb";
+    private const string SingleCharacterSourcePath = "wojownik-zywiolow.glb";
+    private const string SingleCharacterModelPath = ImportedModels + "Characters/wojownik-zywiolow.glb";
     private static Material kenneyMaterial;
 
     [MenuItem("ARCANE RUSH/Create Prototype Arena")]
@@ -43,7 +44,14 @@ public static class PrototypeArenaBuilder
         if (File.Exists(FireballModelPath)) EnsureImportedModel(FireballModelPath);
         if (File.Exists(ToxicCloudModelPath)) EnsureImportedModel(ToxicCloudModelPath);
         if (File.Exists(EarthProjectileModelPath)) EnsureImportedModel(EarthProjectileModelPath);
-        if (File.Exists(SingleCharacterModelPath)) EnsureImportedModel(SingleCharacterModelPath);
+        if (File.Exists(SingleCharacterSourcePath))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(SingleCharacterModelPath));
+            if (!File.Exists(SingleCharacterModelPath) || File.GetLastWriteTimeUtc(SingleCharacterSourcePath) > File.GetLastWriteTimeUtc(SingleCharacterModelPath))
+                File.Copy(SingleCharacterSourcePath, SingleCharacterModelPath, true);
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            EnsureImportedModel(SingleCharacterModelPath);
+        }
         CreateCharacterPrefabs();
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         kenneyMaterial = CreateKenneyMaterial();
