@@ -24,10 +24,8 @@ namespace ArcaneRush
 
         public void Apply(int characterIndex, string nickname)
         {
-            characterIndex = Mathf.Clamp(characterIndex, 0, 1);
-            string resourcePath = characterIndex == 1
-                ? "Characters/AlternativeCharacter"
-                : "Characters/MainCharacter";
+            characterIndex = 0;
+            const string resourcePath = "Characters/OnlyCharacter";
             GameObject prefab = Resources.Load<GameObject>(resourcePath);
             if (prefab == null)
             {
@@ -38,15 +36,12 @@ namespace ArcaneRush
             for (int i = transform.childCount - 1; i >= 0; i--)
             {
                 Transform child = transform.GetChild(i);
-                if (child.name == "Imported animated wizard" ||
-                    child.name.StartsWith("Character Visual |"))
+                if (child.name.StartsWith("Character Visual |"))
                     Destroy(child.gameObject);
             }
 
             GameObject visual = Instantiate(prefab, transform, false);
-            visual.name = characterIndex == 1
-                ? "Character Visual | Alternative"
-                : "Character Visual | Main";
+            visual.name = "Character Visual | Elemental Warrior";
             visual.transform.localPosition = Vector3.zero;
             visual.transform.localRotation = Quaternion.identity;
             EnsureImportedMaterialColors(visual);
