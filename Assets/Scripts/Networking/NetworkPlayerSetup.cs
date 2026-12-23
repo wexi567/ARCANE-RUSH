@@ -47,7 +47,7 @@ namespace ArcaneRush
             PlayerAppearance appearance = GetComponent<PlayerAppearance>();
             if (appearance != null) appearance.PlaceOnGround();
 
-            int characterIndex = Mathf.Clamp(PlayerPrefs.GetInt(PlayerAppearance.CharacterPreferenceKey, 0), 0, 1);
+            int characterIndex = 0;
             string nickname = PlayerAppearance.SanitizeNickname(
                 PlayerPrefs.GetString(PlayerAppearance.NicknamePreferenceKey, "Player"));
 
