@@ -560,10 +560,10 @@ public static class PrototypeArenaBuilder
                         solidColliders++;
             }
 
-            if (floorTiles != 49 || visibleRenderers < 49 || solidColliders < 49)
+            if (floorTiles != 169 || visibleRenderers < 169 || solidColliders < 169)
                 throw new System.InvalidOperationException("Arena validation failed before build: Basic Arena floor is missing or incomplete; fallback floor tiles=" +
                     floorTiles + ", visible mesh renderers=" + visibleRenderers + ", solid colliders=" +
-                    solidColliders + ". Expected 49 of each.");
+                    solidColliders + ". Expected 169 of each.");
         }
         if (player == null || camera == null || camera.GetComponent<OrbitCamera>() == null)
             throw new System.InvalidOperationException("Arena validation failed: player or playable camera is missing.");
@@ -573,7 +573,7 @@ public static class PrototypeArenaBuilder
 
         Debug.Log(island != null && islandRenderers > 0 && islandColliders > 0
             ? "ARCANE RUSH arena validation passed: Breeze Island 2 has visible mesh renderers, solid colliders and walkable player spawn surfaces, player and camera present."
-            : "ARCANE RUSH arena validation passed: fallback 49-tile floor, player and camera present.");
+            : "ARCANE RUSH arena validation passed: fallback 169-tile floor, player and camera present.");
     }
 
     private static void ValidateWalkableMapSpawns(GameObject island)
