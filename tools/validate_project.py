@@ -193,7 +193,7 @@ if updater_path.is_file():
 arena_builder = ROOT / "Assets/Editor/PrototypeArenaBuilder.cs"
 if arena_builder.is_file():
     arena_source = arena_builder.read_text(encoding="utf-8")
-    for marker in ("BuildAssetBasedFloor", "AddFloorSupportColliders", "CreateFloorTilePrefab", "EnsureImportedModel", "CountRenderers", "ForceSynchronousImport", "BuildFortress", "BuildVillageSetDressing", "BuildParkourRoutes", "BuildElementalShrines", "CreatePlayer", "CreateNetworkPlayerPrefab", "CreateTrainingDummy", "ConfigurePlayer", "SpawnKenney", "BuildBreezeIsland", "CreateCharacterPrefabs", "MainCharacterModelPath", "ToxicCloudModelPath"):
+    for marker in ("BuildAssetBasedFloor", "AddFloorSupportColliders", "CreateFloorTilePrefab", "EnsureImportedModel", "CountRenderers", "ForceSynchronousImport", "BuildFortress", "BuildVillageSetDressing", "BuildParkourRoutes", "BuildElementalShrines", "CreatePlayer", "CreateNetworkPlayerPrefab", "CreateTrainingDummy", "ConfigurePlayer", "SpawnKenney", "BuildBasicArena", "EnableArenaTile", "CreateCharacterPrefabs", "MainCharacterModelPath", "ToxicCloudModelPath"):
         if marker not in arena_source:
             errors.append(f"Asset-based arena builder is missing: {marker}")
     if "GameObject.CreatePrimitive" in arena_source or "PrimitiveType." in arena_source:
@@ -204,7 +204,7 @@ if floor_runtime_path.is_file():
     floor_runtime_source = floor_runtime_path.read_text(encoding="utf-8")
     if "platform.center = new Vector3(0f, -.005f, 0f)" not in floor_runtime_source or "platform.size = new Vector3(1f, .01f, 1f)" not in floor_runtime_source:
         errors.append("Arena runtime must add a broad, flat support collider to every imported floor tile")
-    for marker in ("ExpectedTileCount = 49", "tileCount != ExpectedTileCount", "HasVisibleFloorMesh", "EnableVisibleRenderers", "EnsureTileCollision", "BuildFallbackFloor", "GetComponentsInChildren<Renderer>", "Resources.Load<GameObject>", "Breeze Island 2 | map", "HasSolidColliders"):
+    for marker in ("ExpectedTileCount = 49", "tileCount != ExpectedTileCount", "HasVisibleFloorMesh", "EnableVisibleRenderers", "EnsureTileCollision", "BuildFallbackFloor", "GetComponentsInChildren<Renderer>", "Resources.Load<GameObject>", "Basic Arena | Floor", "HasSolidColliders"):
         if marker not in floor_runtime_source:
             errors.append(f"Arena floor runtime validation is missing: {marker}")
     for marker in ("BuildEmergencyFloor", "MeshFilter", "MeshRenderer", "BoxCollider", "Universal Render Pipeline/Lit", "emergency floor created"):
@@ -324,7 +324,7 @@ if network_setup_path.is_file():
 appearance_path = ROOT / "Assets/Scripts/Player/PlayerAppearance.cs"
 if appearance_path.is_file():
     appearance_source = appearance_path.read_text(encoding="utf-8")
-    for marker in ("Characters/MainCharacter", "Characters/AlternativeCharacter", "Player nameplate", "PlaceOnGround", "NormalizeVisual"):
+    for marker in ("Characters/OnlyCharacter", "characterIndex = 0", "Player nameplate", "PlaceOnGround", "NormalizeVisual"):
         if marker not in appearance_source:
             errors.append(f"Player appearance system is missing: {marker}")
 
@@ -339,7 +339,7 @@ if workflow_path.is_file():
     workflow_source = workflow_path.read_text(encoding="utf-8")
     build_job = workflow_source.split("  build-windows:", 1)[1] if "  build-windows:" in workflow_source else ""
     if "lfs: true" not in build_job:
-        errors.append("Windows Unity build must fetch the Breeze Island 2 Git LFS model")
+        errors.append("Windows Unity build must fetch required Git LFS assets")
 
 for path in (ROOT / "Assets").rglob("*.cs") if (ROOT / "Assets").exists() else []:
     source = path.read_text(encoding="utf-8")
