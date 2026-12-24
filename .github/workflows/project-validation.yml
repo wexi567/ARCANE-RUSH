@@ -34,6 +34,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           lfs: true
+      - name: Inspect FireTornado Unity package contents
+        run: |
+          python - <<'PY'
+          import tarfile
+          with tarfile.open("FireTornado.unitypackage", "r:gz") as package:
+              for member in package.getmembers():
+                  if member.name.endswith("/pathname"):
+                      stream = package.extractfile(member)
+                      if stream:
+                          print("FIRE_TORNADO_PACKAGE_ASSET: " + stream.read().decode("utf-8", "replace").strip())
+          PY
       - name: Free disk space for Unity when required
         run: |
           echo "Disk space before cleanup:"
