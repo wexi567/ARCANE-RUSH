@@ -150,20 +150,11 @@ namespace ArcaneRush
             AddButton(controlsPanel.transform, "BACK", new Vector2(0, -230), ShowMainPanel);
             controlsPanel.SetActive(false);
 
-            characterSelectPanel = CreateCard(canvas.transform, new Vector2(.5f, .5f), new Vector2(700, 800), "Player setup panel");
-            AddText(characterSelectPanel.transform, "PLAYER SETUP", 44, new Vector2(0, 305), new Vector2(600, 72), Color.white);
-            AddText(characterSelectPanel.transform, "CREATE YOUR ARENA IDENTITY", 17, new Vector2(0, 255), new Vector2(560, 32), new Color(.42f, .78f, 1f));
-            AddText(characterSelectPanel.transform, "YOUR NICKNAME", 16, new Vector2(0, 185), new Vector2(490, 28), new Color(.72f, .82f, .94f));
-            nicknameInput = AddInputField(characterSelectPanel.transform, "Enter nickname", new Vector2(0, 130), false, false);
+            characterSelectPanel = CreateCard(canvas.transform, new Vector2(.235f, .5f), new Vector2(600, 420), "Solo nickname panel");
+            nicknameInput = AddInputField(characterSelectPanel.transform, "Nick", new Vector2(0, 75), false, false);
             nicknameInput.characterLimit = 16;
-            AddText(characterSelectPanel.transform, "CHOOSE YOUR CHARACTER", 19, new Vector2(0, 48), new Vector2(540, 34), Color.white);
-            AddText(characterSelectPanel.transform, "Select the appearance other players will see.", 14, new Vector2(0, 12), new Vector2(540, 26), new Color(.55f, .67f, .8f));
-            AddButton(characterSelectPanel.transform, "MAIN CHARACTER", new Vector2(0, -65), () => SelectCharacter(0));
-            AddButton(characterSelectPanel.transform, "ALTERNATIVE CHARACTER", new Vector2(0, -150), () => SelectCharacter(1));
-            selectedCharacterLabel = AddTextElement(characterSelectPanel.transform, "SELECTED: MAIN CHARACTER", 17, new Vector2(0, -220), new Vector2(540, 30), new Color(.45f, .85f, 1f));
-            characterSelectionStatus = AddTextElement(characterSelectPanel.transform, string.Empty, 15, new Vector2(0, -255), new Vector2(540, 28), new Color(1f, .42f, .38f));
-            AddButton(characterSelectPanel.transform, "CONTINUE", new Vector2(0, -315), ConfirmCharacterSelection);
-            AddButton(characterSelectPanel.transform, "BACK", new Vector2(0, -390), ShowMainPanel);
+            AddButton(characterSelectPanel.transform, "CONTINUE", new Vector2(0, -20), ConfirmCharacterSelection);
+            AddButton(characterSelectPanel.transform, "BACK", new Vector2(0, -105), ShowMainPanel);
             characterSelectPanel.SetActive(false);
         }
 
@@ -452,7 +443,7 @@ namespace ArcaneRush
             if (createRoomPanel != null) createRoomPanel.SetActive(false);
             if (joinRoomPanel != null) joinRoomPanel.SetActive(false);
             nicknameInput.text = PlayerPrefs.GetString(PlayerAppearance.NicknamePreferenceKey, "Player");
-            characterSelectionStatus.text = string.Empty;
+            if (characterSelectionStatus != null) characterSelectionStatus.text = string.Empty;
             selectedCharacterIndex = Mathf.Clamp(PlayerPrefs.GetInt(PlayerAppearance.CharacterPreferenceKey, selectedCharacterIndex), 0, 1);
             SelectCharacter(selectedCharacterIndex);
             characterSelectPanel.SetActive(true);
@@ -473,7 +464,7 @@ namespace ArcaneRush
             string nickname = nicknameInput != null ? nicknameInput.text.Trim() : string.Empty;
             if (nickname.Length < 2 || nickname.Length > 16)
             {
-                characterSelectionStatus.text = "Nickname must contain 2-16 characters.";
+                return;
                 return;
             }
 

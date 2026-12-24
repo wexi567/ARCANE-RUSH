@@ -27,7 +27,7 @@ namespace ArcaneRush
         public string ActiveReactionLabel { get; private set; } = string.Empty;
         private static readonly Dictionary<int, Material> ParticleMaterialCache = new Dictionary<int, Material>();
         public SpellElement SelectedElement { get; private set; } = SpellElement.Fire;
-        public SpellElement SecondaryElement { get; private set; } = SpellElement.Frost;
+        public SpellElement SecondaryElement { get; private set; } = SpellElement.Fire;
         public float PrimaryCooldownRemaining => Mathf.Max(0f, primaryTimer);
         public float SecondaryCooldownRemaining => Mathf.Max(0f, secondaryTimer);
 
@@ -108,7 +108,7 @@ namespace ArcaneRush
             secondaryTimer = secondaryCooldown;
             PlayCastAnimation();
 
-            SpellElement element = SecondaryElement;
+            SpellElement element = SpellElement.Fire;
             Vector3 origin = GetCastOrigin();
             Vector3 direction = GetAimDirection();
             Vector3 point = origin + direction * 11f;
@@ -124,7 +124,7 @@ namespace ArcaneRush
             switch (element)
             {
                 case SpellElement.Fire:
-                    SpawnField(point, element, 4.2f, 16f, 3.2f, GetTexture(element));
+                    SpawnTornadoField(point, 3.8f, 20f, 4.5f);
                     break;
                 case SpellElement.Frost:
                     SpawnField(point, element, 4.6f, 10f, 4f, GetTexture(element));
@@ -169,6 +169,7 @@ namespace ArcaneRush
                 if (element == SpellElement.Toxic) PlayerAppearance.EnsureImportedMaterialColors(visual);
                 visual.transform.localScale = Vector3.one * (element == SpellElement.Fire ? .96f : element == SpellElement.Toxic ? .14f : .48f);
                 if (element == SpellElement.Toxic) ApplyToxicTint(visual);
+                if (element == SpellElement.Fire) PlayImportedSpellAnimation(visual);
             }
             Texture2D texture = GetTexture(element);
             if (element == SpellElement.Fire) CreateFireballTrail(root.transform);
@@ -182,6 +183,8 @@ namespace ArcaneRush
             field.transform.position = point + Vector3.up * .15f;
             if (element == SpellElement.Toxic)
                 CreateToxicCloudVisual(field.transform, radius);
+            else if (element == SpellElement.Fire)
+                CreateTornadoVisual(field.transform);
             Texture2D texture = GetTexture(element);
             if (texture != null) CreateParticleEmitter(field.transform, texture, ElementColors[(int)element], true, 18f, .9f, radius * .55f);
             Texture2D secondary = particleTextures != null && particleTextures.Length > 6 ? particleTextures[6] : texture;
@@ -241,6 +244,7 @@ namespace ArcaneRush
                 visual.transform.localRotation = Quaternion.identity;
                 visual.transform.localScale = Vector3.one * scale;
                 if (element == SpellElement.Toxic) ApplyToxicTint(visual);
+                if (element == SpellElement.Fire) PlayImportedSpellAnimation(visual);
             }
 
             MagicProjectile projectile = root.AddComponent<MagicProjectile>();
@@ -252,6 +256,47 @@ namespace ArcaneRush
                 if (particleTextures != null && particleTextures.Length > 7 && particleTextures[7] != null)
                     CreateParticleEmitter(root.transform, particleTextures[7], Color.white, true, 16f, .18f, .18f);
             }
+        }
+
+        private void SpawnTornadoField(Vector3 point, float radius, float damage, float duration)
+        {
+            GameObject field = new GameObject("Ogniste Tornado | animated spell field");
+            field.transform.position = point + Vector3.up * .15f;
+            SphereCollider trigger = field.AddComponent<SphereCollider>();
+            trigger.isTrigger = true;
+            trigger.radius = radius;
+            Rigidbody body = field.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
+            field.AddComponent<ElementalField>().Initialize(this, SpellElement.Fire, radius, damage, duration);
+            CreateTornadoVisual(field.transform);
+            Destroy(field, duration);
+        }
+
+        private void CreateTornadoVisual(Transform parent)
+        {
+            GameObject model = GetProjectileModel(SpellElement.Fire);
+            if (model == null) return;
+            GameObject visual = Instantiate(model, parent, false);
+            visual.name = "Ogniste Tornado | imported animated GLB";
+            visual.transform.localPosition = Vector3.zero;
+            visual.transform.localRotation = Quaternion.identity;
+            visual.transform.localScale = Vector3.one;
+            PlayImportedSpellAnimation(visual);
+        }
+
+        private static void PlayImportedSpellAnimation(GameObject visual)
+        {
+            if (visual == null) return;
+            Animation animation = visual.GetComponentInChildren<Animation>(true);
+            if (animation == null) animation = visual.AddComponent<Animation>();
+            string firstClip = null;
+            foreach (AnimationState state in animation)
+            {
+                state.wrapMode = WrapMode.Loop;
+                if (firstClip == null) firstClip = state.name;
+            }
+            if (!string.IsNullOrEmpty(firstClip)) animation.Play(firstClip);
         }
 
         private void SpawnToxicField(Vector3 point, float radius, float damage, float duration)

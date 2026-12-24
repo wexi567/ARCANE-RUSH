@@ -21,6 +21,9 @@ public static class PrototypeArenaBuilder
     private const string EarthProjectileModelPath = ImportedModels + "Effects/pekajaca-ziemia.glb";
     private const string SingleCharacterSourcePath = "wojownik-zywiolow.glb";
     private const string SingleCharacterModelPath = ImportedModels + "Characters/wojownik-zywiolow.glb";
+    private const string TornadoSourcePath = "ogniste-tornado.glb";
+    private const string TornadoModelPath = ImportedModels + "Effects/ogniste-tornado.glb";
+    private const string TornadoPrefabPath = "Assets/Resources/Spells/OgnisteTornado.prefab";
     private static Material kenneyMaterial;
 
     [MenuItem("ARCANE RUSH/Create Prototype Arena")]
@@ -44,6 +47,13 @@ public static class PrototypeArenaBuilder
         if (File.Exists(FireballModelPath)) EnsureImportedModel(FireballModelPath);
         if (File.Exists(ToxicCloudModelPath)) EnsureImportedModel(ToxicCloudModelPath);
         if (File.Exists(EarthProjectileModelPath)) EnsureImportedModel(EarthProjectileModelPath);
+        if (!File.Exists(TornadoSourcePath)) throw new FileNotFoundException("The Ogniste Tornado GLB is missing from the repository root.", TornadoSourcePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(TornadoModelPath));
+        if (!File.Exists(TornadoModelPath) || File.GetLastWriteTimeUtc(TornadoSourcePath) > File.GetLastWriteTimeUtc(TornadoModelPath))
+            File.Copy(TornadoSourcePath, TornadoModelPath, true);
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        EnsureImportedModel(TornadoModelPath);
+        CreateAnimatedSpellPrefab(TornadoModelPath, TornadoPrefabPath);
         if (File.Exists(SingleCharacterSourcePath))
         {
             Directory.CreateDirectory(Path.GetDirectoryName(SingleCharacterModelPath));
@@ -180,6 +190,53 @@ public static class PrototypeArenaBuilder
         if (saved == null)
             throw new System.InvalidOperationException("Could not save character Resources prefab: " + prefabPath);
         AssetDatabase.SaveAssets();
+    }
+
+    private static void CreateAnimatedSpellPrefab(string modelPath, string prefabPath)
+    {
+        Directory.CreateDirectory("Assets/Resources/Spells");
+        string animationsFolder = "Assets/Resources/Spells/Animations";
+        if (!AssetDatabase.IsValidFolder(animationsFolder)) AssetDatabase.CreateFolder("Assets/Resources/Spells", "Animations");
+        GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+        if (source == null || CountRenderers(source) == 0) throw new System.InvalidOperationException("Ogniste Tornado model failed to import: " + modelPath);
+        GameObject instance = Object.Instantiate(source);
+        instance.name = "Ogniste Tornado";
+        Animation animation = instance.GetComponentInChildren<Animation>(true);
+        if (animation == null) animation = instance.AddComponent<Animation>();
+        int importedClips = 0;
+        foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(modelPath))
+        {
+            AnimationClip sourceClip = asset as AnimationClip;
+            if (sourceClip == null || sourceClip.name.StartsWith("__")) continue;
+            AnimationClip legacyClip = Object.Instantiate(sourceClip);
+            legacyClip.name = sourceClip.name;
+            legacyClip.legacy = true;
+            legacyClip.wrapMode = WrapMode.Loop;
+            string safeName = sourceClip.name.Replace("/", "_").Replace("\\", "_");
+            string animationPath = animationsFolder + "/" + safeName + ".anim";
+            if (AssetDatabase.LoadAssetAtPath<AnimationClip>(animationPath) != null) AssetDatabase.DeleteAsset(animationPath);
+            AssetDatabase.CreateAsset(legacyClip, animationPath);
+            if (animation.GetClip(sourceClip.name) != null) animation.RemoveClip(sourceClip.name);
+            animation.AddClip(legacyClip, sourceClip.name);
+            importedClips++;
+        }
+        if (importedClips == 0)
+        {
+            Object.DestroyImmediate(instance);
+            throw new System.InvalidOperationException("Ogniste Tornado GLB contains no imported animation clips.");
+        }
+        string firstClip = null;
+        foreach (AnimationState state in animation)
+        {
+            state.wrapMode = WrapMode.Loop;
+            if (firstClip == null) firstClip = state.name;
+        }
+        if (!string.IsNullOrEmpty(firstClip)) animation.Play(firstClip);
+        GameObject saved = PrefabUtility.SaveAsPrefabAsset(instance, prefabPath);
+        Object.DestroyImmediate(instance);
+        if (saved == null) throw new System.InvalidOperationException("Could not save animated Ogniste Tornado prefab.");
+        AssetDatabase.SaveAssets();
+        Debug.Log("ARCANE RUSH: Ogniste Tornado prefab imported with all " + importedClips + " animation clips.");
     }
 
     private static void BuildBasicArena()
@@ -465,27 +522,11 @@ public static class PrototypeArenaBuilder
         SpellCaster caster = player.GetComponent<SpellCaster>();
         if (caster == null) return;
 
-        GameObject fireball = AssetDatabase.LoadAssetAtPath<GameObject>(FireballModelPath);
-        if (fireball == null) fireball = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "1-fireball.glb");
-        GameObject toxicCloud = AssetDatabase.LoadAssetAtPath<GameObject>(ToxicCloudModelPath);
-        GameObject frost = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "23-element-water.glb");
-        GameObject lightning = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "21-element-lightning.glb");
-        GameObject wind = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "22-element-air.glb");
-        GameObject stone = AssetDatabase.LoadAssetAtPath<GameObject>(EarthProjectileModelPath);
-        if (stone == null) stone = AssetDatabase.LoadAssetAtPath<GameObject>(Elements + "25-element-earth.glb");
-        GameObject wall = AssetDatabase.LoadAssetAtPath<GameObject>(Kenney + "wall.fbx");
-        GameObject[] projectiles = { fireball, frost, lightning, wind, stone, toxicCloud };
-
+        GameObject tornado = Resources.Load<GameObject>("Spells/OgnisteTornado");
+        if (tornado == null) throw new System.InvalidOperationException("Animated Ogniste Tornado prefab was not generated.");
         Texture2D fire = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyParticlePack/fire_01.png");
-        Texture2D frostTexture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyParticlePack/magic_01.png");
-        Texture2D lightningTexture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyParticlePack/light_01.png");
-        Texture2D windTexture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyParticlePack/twirl_01.png");
-        Texture2D stoneTexture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyParticlePack/smoke_01.png");
-        Texture2D magic = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyParticlePack/magic_02.png");
-        Texture2D circle = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyParticlePack/circle_01.png");
-        Texture2D spark = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyParticlePack/spark_01.png");
-        Texture2D[] textures = { fire, frostTexture, lightningTexture, windTexture, stoneTexture, magic, circle, spark };
-        caster.ConfigureReadyAssets(projectiles, wall, textures, toxicCloud);
+        Texture2D circle = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyUI/button_rectangle_border.png");
+        caster.ConfigureReadyAssets(new[] { tornado }, null, new[] { fire }, null);
 
         Transform castPoint = new GameObject("Spell cast point").transform;
         castPoint.SetParent(player.transform, false);
@@ -495,7 +536,7 @@ public static class PrototypeArenaBuilder
         Texture2D wheelPanel = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyUI/button_rectangle_border.png");
         Texture2D wheelButton = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/ThirdParty/KenneyUI/button_rectangle_depth_flat.png");
         SpellWheel wheel = player.GetComponent<SpellWheel>();
-        if (wheel != null) wheel.ConfigureUiAssets(wheelPanel, wheelButton, new[] { fire, frostTexture, lightningTexture, windTexture, stoneTexture, magic }, circle);
+        if (wheel != null) wheel.ConfigureUiAssets(wheelPanel, wheelButton, new[] { fire }, circle);
 
         Sprite panelSprite = ReadyAssetImporter.LoadSprite("Assets/Art/ThirdParty/KenneyUI/button_rectangle_border.png");
         Sprite buttonSprite = ReadyAssetImporter.LoadSprite("Assets/Art/ThirdParty/KenneyUI/button_rectangle_depth_flat.png");
