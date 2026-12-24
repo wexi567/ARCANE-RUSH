@@ -17,6 +17,11 @@ public static class ArcaneRushBuild
         }
 
         Debug.Log("Building ARCANE RUSH version: " + PlayerSettings.bundleVersion);
+        const string packagePath = "FireTornado.unitypackage";
+        if (!File.Exists(packagePath)) throw new FileNotFoundException("FireTornado.unitypackage is missing.", packagePath);
+        Debug.Log("Importing FireTornado.unitypackage...");
+        AssetDatabase.ImportPackage(packagePath, false);
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
         PrototypeArenaBuilder.CreateArenaForBuild();
         MainMenuBuilder.CreateMenuForBuild();
 
