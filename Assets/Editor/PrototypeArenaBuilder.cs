@@ -195,6 +195,7 @@ public static class PrototypeArenaBuilder
     private static void CreateAnimatedSpellPrefab(string modelPath, string prefabPath)
     {
         Directory.CreateDirectory("Assets/Resources/Spells");
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
         string animationsFolder = "Assets/Resources/Spells/Animations";
         if (!AssetDatabase.IsValidFolder(animationsFolder)) AssetDatabase.CreateFolder("Assets/Resources/Spells", "Animations");
         GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
