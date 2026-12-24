@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections;
 using System.Collections.Generic;
 
 namespace ArcaneRush
@@ -290,13 +291,14 @@ namespace ArcaneRush
             if (visual == null) return;
             Animation animation = visual.GetComponentInChildren<Animation>(true);
             if (animation == null) animation = visual.AddComponent<Animation>();
-            string firstClip = null;
+            List<string> clipNames = new List<string>();
             foreach (AnimationState state in animation)
             {
-                state.wrapMode = WrapMode.Loop;
-                if (firstClip == null) firstClip = state.name;
+                state.wrapMode = WrapMode.Once;
+                clipNames.Add(state.name);
             }
-            if (!string.IsNullOrEmpty(firstClip)) animation.Play(firstClip);
+            if (clipNames.Count > 0)
+                visual.AddComponent<SpellAnimationSequence>().Initialize(animation, clipNames.ToArray());
         }
 
         private void SpawnToxicField(Vector3 point, float radius, float damage, float duration)
@@ -614,6 +616,29 @@ namespace ArcaneRush
             };
             ParticleMaterialCache[key] = material;
             return material;
+        }
+    }
+
+    public sealed class SpellAnimationSequence : MonoBehaviour
+    {
+        public void Initialize(Animation animation, string[] clipNames)
+        {
+            if (animation != null && clipNames != null && clipNames.Length > 0)
+                StartCoroutine(PlayAll(animation, clipNames));
+        }
+
+        private static IEnumerator PlayAll(Animation animation, string[] clipNames)
+        {
+            while (animation != null)
+            {
+                for (int i = 0; i < clipNames.Length; i++)
+                {
+                    AnimationState state = animation[clipNames[i]];
+                    if (state == null) continue;
+                    animation.Play(clipNames[i]);
+                    yield return new WaitForSeconds(Mathf.Max(.05f, state.length));
+                }
+            }
         }
     }
 

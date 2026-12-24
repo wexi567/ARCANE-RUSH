@@ -141,7 +141,7 @@ namespace ArcaneRush
                 GUI.Label(new Rect(cx - 195f, cy + 112f, 390f, 24f),
                     GameKeyBindings.Get(GameAction.PrimarySpell) + "  PRIMARY SPELL     " +
                     GameKeyBindings.Get(GameAction.SecondarySpell) + "  SECONDARY SPELL", hintStyle);
-                GUI.Label(new Rect(cx - 195f, cy + 139f, 390f, 24f), "Hold ALT + "+ GameKeyBindings.Get(GameAction.SpellWheel) +" for secondary  •  Release to close", hintStyle);
+                GUI.Label(new Rect(cx - 195f, cy + 139f, 390f, 24f), GameKeyBindings.Get(GameAction.PrimarySpell) + " / " + GameKeyBindings.Get(GameAction.SecondarySpell) + "  CAST", hintStyle);
                 return;
             }
 
