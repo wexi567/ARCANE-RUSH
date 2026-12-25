@@ -192,29 +192,6 @@ public static class PrototypeArenaBuilder
         AssetDatabase.SaveAssets();
     }
 
-    private static void AttachImportedFireTornadoPackageAssets(GameObject root)
-    {
-        string[] prefabGuids = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets" });
-        int attached = 0;
-        foreach (string guid in prefabGuids)
-        {
-            string path = AssetDatabase.GUIDToAssetPath(guid);
-            string lower = path.ToLowerInvariant();
-            if (!lower.Contains("firetornado") && !lower.Contains("fire_tornado") && !lower.Contains("fire-tornado")) continue;
-            GameObject packagePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            if (packagePrefab == null || packagePrefab == root) continue;
-            GameObject visual = PrefabUtility.InstantiatePrefab(packagePrefab) as GameObject;
-            if (visual == null) continue;
-            visual.name = "FireTornado package effects | " + packagePrefab.name;
-            visual.transform.SetParent(root.transform, false);
-            visual.transform.localPosition = Vector3.zero;
-            visual.transform.localRotation = Quaternion.identity;
-            attached++;
-            Debug.Log("ARCANE RUSH: attached FireTornado package prefab: " + path);
-        }
-        Debug.Log("ARCANE RUSH: FireTornado package prefabs attached: " + attached);
-        if (attached == 0) Debug.LogWarning("ARCANE RUSH: package imported, but no prefab with FireTornado in its asset path was found.");
-    }
     private static void CreateAnimatedSpellPrefab(string modelPath, string prefabPath)
     {
         Directory.CreateDirectory("Assets/Resources/Spells");
@@ -225,9 +202,16 @@ public static class PrototypeArenaBuilder
         if (source == null || CountRenderers(source) == 0) throw new System.InvalidOperationException("Ogniste Tornado model failed to import: " + modelPath);
         GameObject instance = Object.Instantiate(source);
         instance.name = "Ogniste Tornado";
-        AttachImportedFireTornadoPackageAssets(instance);
         Animation animation = instance.GetComponentInChildren<Animation>(true);
         if (animation == null) animation = instance.AddComponent<Animation>();
+        FireTornado packageEffect = instance.GetComponent<FireTornado>();
+        if (packageEffect == null) packageEffect = instance.AddComponent<FireTornado>();
+        packageEffect.playOnStart = false;
+        packageEffect.loop = false;
+        packageEffect.destroyWhenDone = false;
+        packageEffect.speed = 0f;
+        packageEffect.duration = 4.5f;
+        packageEffect.size = 1.15f;
         int importedClips = 0;
         foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(modelPath))
         {
