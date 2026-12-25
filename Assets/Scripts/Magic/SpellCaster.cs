@@ -309,7 +309,7 @@ namespace ArcaneRush
             SetFireTornadoField(effect, "playOnStart", false);
             SetFireTornadoField(effect, "loop", false);
             SetFireTornadoField(effect, "destroyWhenDone", false);
-            SetFireTornadoField(effect, "speed", 0f);
+            SetFireTornadoField(effect, "speed", 1f);
             SetFireTornadoField(effect, "duration", duration);
             SetFireTornadoField(effect, "size", 1.15f);
             System.Reflection.MethodInfo cast = effectType.GetMethod("Cast", new[] { typeof(Vector3), typeof(Vector3) });
