@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: arcane-rush-${{ github.ref }}
+  group: arcane-rush-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
