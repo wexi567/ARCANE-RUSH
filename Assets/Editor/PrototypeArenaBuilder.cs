@@ -204,14 +204,7 @@ public static class PrototypeArenaBuilder
         instance.name = "Ogniste Tornado";
         Animation animation = instance.GetComponentInChildren<Animation>(true);
         if (animation == null) animation = instance.AddComponent<Animation>();
-        FireTornado packageEffect = instance.GetComponent<FireTornado>();
-        if (packageEffect == null) packageEffect = instance.AddComponent<FireTornado>();
-        packageEffect.playOnStart = false;
-        packageEffect.loop = false;
-        packageEffect.destroyWhenDone = false;
-        packageEffect.speed = 0f;
-        packageEffect.duration = 4.5f;
-        packageEffect.size = 1.15f;
+        // The FireTornado package is imported at build time; its component is added through reflection at runtime.
         int importedClips = 0;
         foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(modelPath))
         {
