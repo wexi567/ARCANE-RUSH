@@ -576,6 +576,8 @@ public static class PrototypeArenaBuilder
         GameObject cameraObject = new GameObject("Main Camera");
         cameraObject.tag = "MainCamera";
         Camera camera = cameraObject.AddComponent<Camera>();
+        camera.clearFlags = CameraClearFlags.SolidColor;
+        camera.backgroundColor = new Color32(0x4A, 0x4F, 0x58, 255);
         camera.fieldOfView = 65f;
         camera.nearClipPlane = .08f;
         camera.farClipPlane = 180f;
