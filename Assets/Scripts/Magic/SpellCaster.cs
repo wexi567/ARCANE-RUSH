@@ -298,17 +298,23 @@ namespace ArcaneRush
             visual.transform.localPosition = Vector3.zero;
             visual.transform.localRotation = Quaternion.identity;
             visual.transform.localScale = Vector3.one;
-            FireTornado effect = visual.GetComponent<FireTornado>();
-            if (effect != null)
+            System.Type effectType = System.Type.GetType("FireTornado, Assembly-CSharp");
+            if (effectType == null)
             {
-                effect.playOnStart = false;
-                effect.loop = false;
-                effect.destroyWhenDone = false;
-                effect.speed = 0f;
-                effect.duration = duration;
-                effect.size = 1.15f;
-                effect.Cast(parent.position, direction);
+                Debug.LogError("FireTornado package component is missing. Ensure FireTornado.unitypackage is imported.");
+                return;
             }
+            Component effect = visual.GetComponent(effectType);
+            if (effect == null) effect = visual.AddComponent(effectType);
+            SetFireTornadoField(effect, "playOnStart", false);
+            SetFireTornadoField(effect, "loop", false);
+            SetFireTornadoField(effect, "destroyWhenDone", false);
+            SetFireTornadoField(effect, "speed", 0f);
+            SetFireTornadoField(effect, "duration", duration);
+            SetFireTornadoField(effect, "size", 1.15f);
+            System.Reflection.MethodInfo cast = effectType.GetMethod("Cast", new[] { typeof(Vector3), typeof(Vector3) });
+            if (cast == null) throw new System.MissingMethodException("FireTornado.Cast(Vector3, Vector3) was not found.");
+            cast.Invoke(effect, new object[] { parent.position, direction });
         }
 
         private static void PlayImportedSpellAnimation(GameObject visual)
@@ -326,6 +332,12 @@ namespace ArcaneRush
                 visual.AddComponent<SpellAnimationSequence>().Initialize(animation, clipNames.ToArray());
         }
 
+        private static void SetFireTornadoField(Component component, string fieldName, object value)
+        {
+            System.Reflection.FieldInfo field = component.GetType().GetField(fieldName);
+            if (field == null) throw new System.MissingFieldException("FireTornado field not found: " + fieldName);
+            field.SetValue(component, value);
+        }
         private void SpawnToxicField(Vector3 point, float radius, float damage, float duration)
         {
             GameObject field = new GameObject("Toxic cloud field | imported model");
